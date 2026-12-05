@@ -20,6 +20,12 @@ const pick: Bot = (v, me) =>
 const other = (ids: PlayerId[], me: PlayerId) => ids.find((p) => p !== me) ?? me;
 
 const bots: Record<string, Bot> = {
+  converge(v, me) {
+    if (v.phase !== "write" || !v.players.includes(me) || v.written.includes(me)) return null;
+    // Different words first, then the same word for every bot, so a round can be seen to end.
+    const tries = v.history.length + 1;
+    return { type: "write", text: tries === 1 ? `测试${me.slice(-3)}` : `测试词${tries}` };
+  },
   meld(v, me) {
     if (v.phase !== "play" || v.current !== me || !v.myHand) return null;
     // Bots lay whole sets from their own rack and never rearrange the table.

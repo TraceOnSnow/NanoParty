@@ -9,6 +9,7 @@ import { categoriesGame } from "./categories/game.ts";
 import { climbGame } from "./climb/game.ts";
 import { cloverGame } from "./clover/game.ts";
 import { codeBreakGame } from "./codebreak/game.ts";
+import { convergeGame } from "./converge/game.ts";
 import { crewGame } from "./crew/game.ts";
 import { delveGame } from "./delve/game.ts";
 import { dishGame } from "./dish/game.ts";
@@ -79,6 +80,7 @@ export * from "./climb/game.ts";
 export * from "./clover/game.ts";
 export * from "./codebreak/game.ts";
 export * from "./contentTypes.ts";
+export * from "./converge/game.ts";
 export * from "./crew/game.ts";
 export * from "./delve/game.ts";
 export * from "./dish/game.ts";
@@ -164,6 +166,7 @@ export const games: Record<string, GameModule<any, any, any, any>> = {
   [spyGame.meta.id]: spyGame,
   [syncGame.meta.id]: syncGame,
   [delveGame.meta.id]: delveGame,
+  [convergeGame.meta.id]: convergeGame,
   [liarGame.meta.id]: liarGame,
   [meldGame.meta.id]: meldGame,
 };

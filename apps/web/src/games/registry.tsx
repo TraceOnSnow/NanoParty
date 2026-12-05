@@ -6,6 +6,7 @@ import { CategoriesGame } from "./categories/CategoriesGame.tsx";
 import { ClimbGame } from "./climb/ClimbGame.tsx";
 import { CloverGame } from "./clover/CloverGame.tsx";
 import { CodeBreakGame } from "./codebreak/CodeBreakGame.tsx";
+import { ConvergeGame } from "./converge/ConvergeGame.tsx";
 import { CrewGame } from "./crew/CrewGame.tsx";
 import { DelveGame } from "./delve/DelveGame.tsx";
 import { DishGame } from "./dish/DishGame.tsx";
@@ -79,6 +80,7 @@ export const gameComponents: Record<string, ComponentType<GameProps>> = {
   spy: SpyGame,
   sync: SyncGame,
   delve: DelveGame,
+  converge: ConvergeGame,
   liar: LiarGame,
   meld: MeldGame,
   flush: FlushGame,
