@@ -103,6 +103,11 @@ describe("feedback, sessions, invites, members", () => {
     expect(host.view.inviteToken).not.toBe(oldInvite);
     const [room] = await world.handle.db.select().from(rooms).where(eq(rooms.id, roomId));
     expect(room?.inviteToken).toBe(host.view.inviteToken);
+    // A new link starts a new validity period (24 h by default); only the host sees it.
+    const expires = room?.inviteExpiresAt?.getTime() ?? 0;
+    expect(Math.abs(expires - (Date.now() + 24 * 3_600_000))).toBeLessThan(60_000);
+    expect(host.view.inviteExpiresAt).toBe(expires);
+    expect(b.view.inviteExpiresAt).toBeUndefined();
 
     expect(await b.cmd({ type: "removeMember", playerId: c.playerId })).toMatchObject({ ok: false });
     expect(await host.cmd({ type: "removeMember", playerId: host.playerId })).toMatchObject({ ok: false });

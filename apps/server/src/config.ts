@@ -17,6 +17,13 @@ const envSchema = z.object({
   CONTENT_DIR: optionalString,
   /** Set to "1" when running behind a reverse proxy so client IPs are read from X-Forwarded-For. */
   TRUST_PROXY: optionalString,
+  /** Hours an invite link stays valid; rotating the link starts a new period. 0 = never expires. */
+  INVITE_TTL_HOURS: int(24),
+  /**
+   * Optional second public address that reaches this server without the CDN (e.g. for players in
+   * regions the CDN routes badly). Requests to it are gated by invite / admin access, see http/gate.ts.
+   */
+  DIRECT_ORIGIN: z.preprocess(emptyToUndefined, z.url().optional()),
   /**
    * Local / dedicated test environments only: enables /api/test (multi-player test rooms,
    * acting as any player, reading full game state). Never set this on a public instance.
@@ -56,6 +63,10 @@ export interface Config {
   contentDir?: string;
   trustProxy: boolean;
   testMode: boolean;
+  /** Hours an invite link stays valid (0 = never). Defaults to 24. */
+  inviteTtlHours?: number;
+  /** Origin of the gated direct entry, e.g. https://np.example.com. */
+  directOrigin?: string;
   ai: {
     provider: "anthropic" | "google";
     apiKey?: string;
@@ -93,6 +104,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     contentDir: e.CONTENT_DIR,
     trustProxy: e.TRUST_PROXY === "1" || e.TRUST_PROXY === "true",
     testMode: e.TEST_MODE === "true",
+    inviteTtlHours: e.INVITE_TTL_HOURS,
+    directOrigin: e.DIRECT_ORIGIN ? new URL(e.DIRECT_ORIGIN).origin : undefined,
     ai: {
       provider,
       apiKey: e.AI_ENABLED === "true" ? apiKey : undefined,
