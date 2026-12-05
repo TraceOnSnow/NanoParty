@@ -275,6 +275,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const meldGame = defineGame<MeldState, Action, MeldView, Config>({
   meta: {
     id: "meld",
+    category: "卡牌",
     name: "数牌拆拼",
     description:
       "四种颜色的数字牌，凑成「同色连号」或「同数不同色」摆上桌。轮到你时可以把桌上所有的牌拆开重拼，只要最后每一组都成立。先出完手牌的人赢。",

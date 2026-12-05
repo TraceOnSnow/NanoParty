@@ -305,6 +305,7 @@ function discard(state: SevenState, me: PlayerId, cardId: string, ctx: GameConte
 export const sevenGame = defineGame<SevenState, Action, SevenView, Config>({
   meta: {
     id: "seven",
+    category: "卡牌",
     name: "攒七张",
     description:
       "每人七张牌，摸一张弃一张。牌和牌之间会互相加分、扣分、甚至让对方作废——弃牌区摆满时，手牌总分最高的人赢。",

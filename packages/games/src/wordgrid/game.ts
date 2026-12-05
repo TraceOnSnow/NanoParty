@@ -127,6 +127,7 @@ function passTurn(state: WordGridState, ctx: GameContext): GameResult<WordGridSt
 export const wordGridGame = defineGame<WordGridState, Action, WordGridView, Config>({
   meta: {
     id: "wordgrid",
+    category: "词语联想",
     name: "暗号网格",
     description: "两队对抗。队长用一个词加一个数字暗示队友：25 个词里哪几个是自己人——千万别碰到陷阱词。",
     minPlayers: 4,

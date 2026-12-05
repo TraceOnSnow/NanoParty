@@ -176,6 +176,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const spyGame = defineGame<SpyState, Action, SpyView, Config>({
   meta: {
     id: "spy",
+    category: "推理竞猜",
     name: "地点疑云",
     description:
       "所有人都知道现在在哪——除了一个外人。大家在语音里互相提问，外人要装作知道并猜出地点，其他人要把他揪出来又不能把地点说漏。",

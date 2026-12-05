@@ -181,6 +181,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const climbGame = defineGame<ClimbState, Action, ClimbView, Config>({
   meta: {
     id: "climb",
+    category: "诈唬拼胆",
     name: "贪心登顶",
     description: "掷四颗骰子，两两相加，往上爬。见好就收能保住进度；再掷一次，可能更高，也可能这回合白爬。",
     minPlayers: MIN_PLAYERS,

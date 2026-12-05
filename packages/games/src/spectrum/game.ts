@@ -230,6 +230,7 @@ const guessers = (state: SpectrumState) => state.participants.filter((p) => p !=
 export const spectrumGame = defineGame<SpectrumState, SpectrumAction, SpectrumView, SpectrumConfig>({
   meta: {
     id: "spectrum",
+    category: "词语联想",
     name: "猜刻度",
     description: "一个人看到刻度上的秘密位置并给出一句提示，其他人猜它在哪。考验默契。",
     minPlayers: 2,

@@ -279,6 +279,7 @@ function judgeInput(state: SoupState, entry: SoupEntry) {
 export const soupGame = defineGame<SoupState, Action, SoupView, Config>({
   meta: {
     id: "soup",
+    category: "推理竞猜",
     name: "海龟汤",
     description: "一个离奇故事只露出一角，大家只能问「是不是」，一步步还原真相。可以由 AI 主持，所有人一起猜。",
     minPlayers: 2,

@@ -174,6 +174,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const dishGame = defineGame<DishState, Action, DishView, Config>({
   meta: {
     id: "dish",
+    category: "诈唬拼胆",
     name: "黑暗料理",
     description:
       "把一张牌扣着推给别人，说「这是香菜」——可能是真的，也可能是骗人。对方要么猜你说没说实话，要么偷看一眼再甩给下一个人。",

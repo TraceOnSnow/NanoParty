@@ -168,6 +168,7 @@ function beginFlipping(state: SkullState, ctx: GameContext): GameResult<SkullSta
 export const skullGame = defineGame<SkullState, Action, SkullView, Config>({
   meta: {
     id: "skull",
+    category: "诈唬拼胆",
     name: "翻牌诈唬",
     description: "每人三朵花一个骷髅，暗着叠起来，然后喊价：你敢翻几张而不碰到骷髅？",
     minPlayers: 3,

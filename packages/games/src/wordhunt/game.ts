@@ -198,6 +198,7 @@ const pending = (state: WordHuntState, p: PlayerId) => state.questions.some((q) 
 export const wordHuntGame = defineGame<WordHuntState, Action, WordHuntView, Config>({
   meta: {
     id: "wordhunt",
+    category: "词语联想",
     name: "问出秘密词",
     description: "限时用是非问题问出村长心里的词——但狼人也知道答案，在暗中带偏大家。",
     minPlayers: 4,

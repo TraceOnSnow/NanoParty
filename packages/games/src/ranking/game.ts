@@ -178,6 +178,7 @@ function advance(state: RankingState, ctx: GameContext): GameResult<RankingState
 export const rankingGame = defineGame<RankingState, Action, RankingView, Config>({
   meta: {
     id: "ranking",
+    category: "词语联想",
     name: "排排座",
     description: "合作游戏：每人按自己的秘密数字（1–10）回答同一个情境，队长要把大家的回答从低到高排对。",
     minPlayers: 3,

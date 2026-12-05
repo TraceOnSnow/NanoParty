@@ -5460,3 +5460,28 @@ button.meld-tile {
   font-weight: 400;
   color: var(--muted);
 }
+
+/* ---- lobby: game shelves ---- */
+.shelf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.shelf-tab {
+  padding: 4px 12px;
+  font-size: 14px;
+  box-shadow: none;
+}
+.shelf-tab.on {
+  color: #fff;
+  background: var(--ink);
+}
+.shelf + .shelf {
+  margin-top: 14px;
+}
+.shelf-name {
+  margin: 0 0 8px;
+  font-size: 15px;
+  color: var(--muted);
+}

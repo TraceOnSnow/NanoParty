@@ -226,6 +226,7 @@ function advance(state: UndercoverState, ctx: GameContext): GameResult<Undercove
 export const undercoverGame = defineGame<UndercoverState, UndercoverAction, UndercoverView, UndercoverConfig>({
   meta: {
     id: "undercover",
+    category: "推理竞猜",
     name: "谁是卧底",
     description: "每人拿到一个词，卧底的词略有不同。各自写一句描述，语音讨论后投票找出卧底。",
     minPlayers: 3,

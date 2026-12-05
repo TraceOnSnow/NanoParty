@@ -165,6 +165,7 @@ function advance(state: CategoriesState, ctx: GameContext): GameResult<Categorie
 export const categoriesGame = defineGame<CategoriesState, Action, CategoriesView, Config>({
   meta: {
     id: "categories",
+    category: "词语联想",
     name: "逛三园",
     description: "围绕一个类别轮流打词，不能重复、不能超时，撑到最后的人赢。",
     minPlayers: 2,

@@ -155,6 +155,7 @@ function advance(state: PercentState, ctx: GameContext): GameResult<PercentState
 export const percentGame = defineGame<PercentState, Action, PercentView, Config>({
   meta: {
     id: "percent",
+    category: "推理竞猜",
     name: "百分比竞猜",
     description: "「在场有百分之多少的人……？」大家先秘密作答，一个人猜比例，其他人押更高还是更低。",
     minPlayers: 3,

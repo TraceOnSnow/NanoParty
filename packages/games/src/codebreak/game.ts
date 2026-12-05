@@ -155,6 +155,7 @@ function toGuess(state: CodeBreakState, ctx: GameContext): GameResult<CodeBreakS
 export const codeBreakGame = defineGame<CodeBreakState, Action, CodeBreakView, Config>({
   meta: {
     id: "codebreak",
+    category: "词语联想",
     name: "密码传递",
     description: "每队四个秘密关键词。用提示把三位密码传给队友——但对手也在听，提示太直白就会被破译。",
     minPlayers: 4,

@@ -194,6 +194,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const delveGame = defineGame<DelveState, Action, DelveView, Config>({
   meta: {
     id: "delve",
+    category: "诈唬拼胆",
     name: "探洞寻宝",
     description:
       "所有人一起进洞，每翻一张牌就同时暗中决定：继续走，还是带着手里的宝石回营地。同一种危险出现第二次，还在洞里的人全部空手而归。",

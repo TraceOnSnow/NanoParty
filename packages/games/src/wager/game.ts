@@ -158,6 +158,7 @@ function advance(state: WagerState, ctx: GameContext): GameResult<WagerState> {
 export const wagerGame = defineGame<WagerState, Action, WagerView, Config>({
   meta: {
     id: "wager",
+    category: "推理竞猜",
     name: "估数下注",
     description: "先各自秘密估一个数，再看着所有人的估计下注：你觉得谁估得最准？",
     minPlayers: 3,

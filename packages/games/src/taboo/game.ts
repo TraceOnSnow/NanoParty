@@ -109,6 +109,7 @@ function startTurn(state: TabooState, ctx: GameContext): GameResult<TabooState> 
 export const tabooGame = defineGame<TabooState, Action, TabooView, Config>({
   meta: {
     id: "taboo",
+    category: "词语联想",
     name: "禁词描述",
     description: "在语音里描述一个词，但有几个最顺口的词不许说。其他人在网页上抢答，裁判盯着你有没有犯规。",
     minPlayers: 3,

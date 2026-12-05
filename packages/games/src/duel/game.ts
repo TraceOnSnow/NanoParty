@@ -254,6 +254,7 @@ function play(
 export const duelGame = defineGame<DuelState, Action, DuelView, Config>({
   meta: {
     id: "duel",
+    category: "卡牌",
     name: "暗牌对决",
     description: "手里只有一张牌。每回合摸一张、打一张，用它的效果把别人淘汰——一局只要几分钟。",
     minPlayers: 2,

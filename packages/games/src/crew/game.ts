@@ -196,6 +196,7 @@ function takeTask(state: CrewState, p: PlayerId, card: Card, ctx: GameContext): 
 export const crewGame = defineGame<CrewState, Action, CrewView, Config>({
   meta: {
     id: "crew",
+    category: "卡牌",
     name: "合作吃墩",
     description: "所有人是一个团队：打牌赢墩，让每个任务都由指定的人拿下，谁拿错一墩大家一起失败。",
     minPlayers: 3,

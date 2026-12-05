@@ -164,6 +164,7 @@ function forceTrick(state: RowCardsState, ctx: GameContext): GameResult<RowCards
 export const rowCardsGame = defineGame<RowCardsState, Action, RowCardsView, Config>({
   meta: {
     id: "rowcards",
+    category: "卡牌",
     name: "别拿第六张",
     description:
       "纯规则卡牌：所有人同时出牌，按大小依次接到四行牌的末尾——谁放下某一行的第六张，谁就把那一行收走吃罚分。",

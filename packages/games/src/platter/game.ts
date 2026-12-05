@@ -318,6 +318,7 @@ function takeRule(state: PlatterState, me: PlayerId, pile: number, ctx: GameCont
 export const platterGame = defineGame<PlatterState, Action, PlatterView, Config>({
   meta: {
     id: "platter",
+    category: "卡牌",
     name: "凑一桌",
     description:
       "每张牌一面是材料，一面是计分规则。轮到你：拿一张规则，或者拿两张材料。最后看你攒的规则配不配得上你攒的材料。",

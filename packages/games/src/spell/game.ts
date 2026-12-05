@@ -244,6 +244,7 @@ const over = (state: SpellState) => state.phase === "roundOver" || state.phase =
 export const spellGame = defineGame<SpellState, Action, SpellView, Config>({
   meta: {
     id: "spell",
+    category: "诈唬拼胆",
     name: "盲念咒语",
     description:
       "每个人面前五块咒语石，只有自己看不到。喊一个数字：有，咒语生效；没有，自己掉血。全靠看别人的石头推理自己的。",

@@ -123,6 +123,7 @@ function pass(state: NoThanksState, p: PlayerId, ctx: GameContext): GameResult<N
 export const noThanksGame = defineGame<NoThanksState, Action, NoThanksView, Config>({
   meta: {
     id: "nothanks",
+    category: "卡牌",
     name: "拒牌筹码",
     description: "每张牌都是负分。花一个筹码拒绝它，或者收下它连同上面的筹码——规则一句话，纠结一整局。",
     minPlayers: 3,

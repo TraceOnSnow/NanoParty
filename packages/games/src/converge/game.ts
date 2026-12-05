@@ -102,6 +102,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const convergeGame = defineGame<ConvergeState, Action, ConvergeView, Config>({
   meta: {
     id: "converge",
+    category: "词语联想",
     name: "不约而同",
     description:
       "没有题目，没有提示。所有人同时各写一个词，亮出来；再同时各写一个，想办法往一起凑。看要几次才能全桌写出同一个词。",

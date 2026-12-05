@@ -163,6 +163,7 @@ const canVote = (state: QuipState, p: PlayerId) => state.order.some((author) => 
 export const quipGame = defineGame<QuipState, Action, QuipView, Config>({
   meta: {
     id: "quip",
+    category: "投票脑洞",
     name: "脑洞问答",
     description: "同一个脑洞问题，每人写一个回答，匿名展示后投票选出最喜欢的。",
     minPlayers: 3,

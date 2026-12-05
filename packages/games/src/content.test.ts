@@ -41,3 +41,11 @@ describe("bundled content", () => {
     expect(twice).toEqual([]);
   });
 });
+
+describe("game shelves", () => {
+  it("puts every game on one of the lobby's shelves", async () => {
+    const { GAME_CATEGORIES } = await import("@apr/shared");
+    const { games } = await import("./index.ts");
+    for (const game of Object.values(games)) expect(GAME_CATEGORIES, game.meta.id).toContain(game.meta.category);
+  });
+});

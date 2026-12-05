@@ -87,7 +87,7 @@ docker compose up -d --build
 pnpm check        # lint + 类型检查 + 全部测试
 ```
 
-- 372 条自动化测试：每款游戏的规则单测、房间运行时、Agent 工具、HTTP + WebSocket 端到端。
+- 373 条自动化测试：每款游戏的规则单测、房间运行时、Agent 工具、HTTP + WebSocket 端到端。
 - 多个隔离浏览器会话的验收脚本在 `tools/browser/`，截图证据在 `reports/artifacts/browser/`。
 - README 里的动图由 `node tools/media/record.mjs` 录制，可以重新生成。
 

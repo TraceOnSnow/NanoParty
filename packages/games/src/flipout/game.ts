@@ -370,6 +370,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const flipoutGame = defineGame<FlipoutState, Action, FlipoutView, Config>({
   meta: {
     id: "flipout",
+    category: "诈唬拼胆",
     name: "别翻重",
     description:
       "一张一张翻牌，翻到手里已有的数字就爆掉、这轮零分。减分牌可以塞给别人，行动牌能偷、能换、能逼人连翻四张。",

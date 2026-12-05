@@ -155,6 +155,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const liarGame = defineGame<LiarState, Action, LiarView, Config>({
   meta: {
     id: "liar",
+    category: "诈唬拼胆",
     name: "吹牛骰子",
     description:
       "每人五颗骰子扣在杯子里，只看得到自己的。轮流往上叫「几个几」，觉得上家在吹牛就开——数一数全桌的骰子，看谁输。",

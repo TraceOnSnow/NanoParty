@@ -157,6 +157,7 @@ function settle(state: CloverState, s: Solve, points: number): GameResult<Clover
 export const cloverGame = defineGame<CloverState, Action, CloverView, Config>({
   meta: {
     id: "clover",
+    category: "词语联想",
     name: "四叶联想",
     description: "合作游戏。给相邻的两个词各写一条提示，然后大家只凭提示把彼此的卡片摆回原位——还混进了一张干扰卡。",
     minPlayers: 3,

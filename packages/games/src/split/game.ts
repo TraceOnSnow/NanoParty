@@ -173,6 +173,7 @@ function advance(state: SplitState, ctx: GameContext): GameResult<SplitState> {
 export const splitGame = defineGame<SplitState, Action, SplitView, Config>({
   meta: {
     id: "split",
+    category: "投票脑洞",
     name: "五五开",
     description: "补全一个两难情境，让朋友们刚好吵成两半——越接近五五开，分越高。",
     minPlayers: 3,

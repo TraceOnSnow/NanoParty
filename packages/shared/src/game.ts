@@ -83,8 +83,14 @@ export type GameResult<S> =
   | { ok: true; state: S; scores?: ScoreAward[]; finished?: boolean; contributed?: ContributedContent[] }
   | { ok: false; error: string };
 
+/** Shelves of the lobby's game picker, in display order. */
+export const GAME_CATEGORIES = ["词语联想", "推理竞猜", "投票脑洞", "卡牌", "诈唬拼胆"] as const;
+export type GameCategory = (typeof GAME_CATEGORIES)[number];
+
 export interface GameMeta {
   id: string;
+  /** Which shelf of the picker the game sits on. Display only. */
+  category: GameCategory;
   name: string;
   description: string;
   minPlayers: number;

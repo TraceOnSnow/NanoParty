@@ -1,4 +1,4 @@
-import type { Ack, Command, GameMeta, RoomView } from "@apr/shared";
+import { type Ack, type Command, GAME_CATEGORIES, type GameMeta, type RoomView } from "@apr/shared";
 import { useState } from "react";
 import { PartyCard, RecapView } from "./Party.tsx";
 import { AdjustmentCard, ManualAdjust } from "./Settlement.tsx";
@@ -169,26 +169,50 @@ function GamePicker({ view, command }: Props) {
   const count = view.members.length;
   const fits = (g: GameMeta) => count >= g.minPlayers && count <= g.maxPlayers;
   const game = view.games.find((g) => g.id === chosen);
+  // Which shelf is open; null shows every shelf under its heading.
+  const [shelf, setShelf] = useState<string | null>(null);
+  const shelves = GAME_CATEGORIES.map((name) => ({ name, games: view.games.filter((g) => g.category === name) }));
+  const tile = (g: GameMeta) => (
+    <button
+      key={g.id}
+      type="button"
+      className={`game-tile${g.id === chosen ? " chosen" : ""}${fits(g) ? "" : " unfit"}`}
+      style={{ "--hue": coverHue(g.id) } as React.CSSProperties}
+      onClick={() => setChosen(g.id === chosen ? null : g.id)}
+    >
+      <span className="cover-glyph">{[...g.name][0]}</span>
+      <span className="cover-name">{g.alias ?? g.name}</span>
+      {g.note && <span className="tile-note">{g.note}</span>}
+      <span className="tile-meta">
+        {g.minPlayers}–{g.maxPlayers} 人{g.aiOption ? " · AI 主持" : g.contentType ? " · 有题库" : ""}
+      </span>
+    </button>
+  );
   return (
     <>
-      <div className="game-list">
-        {view.games.map((g) => (
+      <div className="shelf-tabs">
+        <button type="button" className={shelf === null ? "shelf-tab on" : "shelf-tab"} onClick={() => setShelf(null)}>
+          全部 {view.games.length}
+        </button>
+        {shelves.map((s) => (
           <button
-            key={g.id}
+            key={s.name}
             type="button"
-            className={`game-tile${g.id === chosen ? " chosen" : ""}${fits(g) ? "" : " unfit"}`}
-            style={{ "--hue": coverHue(g.id) } as React.CSSProperties}
-            onClick={() => setChosen(g.id === chosen ? null : g.id)}
+            className={shelf === s.name ? "shelf-tab on" : "shelf-tab"}
+            onClick={() => setShelf(s.name)}
           >
-            <span className="cover-glyph">{[...g.name][0]}</span>
-            <span className="cover-name">{g.alias ?? g.name}</span>
-            {g.note && <span className="tile-note">{g.note}</span>}
-            <span className="tile-meta">
-              {g.minPlayers}–{g.maxPlayers} 人{g.aiOption ? " · AI 主持" : g.contentType ? " · 有题库" : ""}
-            </span>
+            {s.name} {s.games.length}
           </button>
         ))}
       </div>
+      {shelves
+        .filter((s) => (shelf === null || shelf === s.name) && s.games.length > 0)
+        .map((s) => (
+          <section key={s.name} className="shelf">
+            {shelf === null && <h4 className="shelf-name">{s.name}</h4>}
+            <div className="game-list">{s.games.map(tile)}</div>
+          </section>
+        ))}
       {game ? (
         <GameDetail key={game.id} game={game} view={view} command={command} playable={fits(game)} />
       ) : (

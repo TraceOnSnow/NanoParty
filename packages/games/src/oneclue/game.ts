@@ -183,6 +183,7 @@ function advance(state: OneClueState, ctx: GameContext): GameResult<OneClueState
 export const oneClueGame = defineGame<OneClueState, Action, OneClueView, Config>({
   meta: {
     id: "oneclue",
+    category: "词语联想",
     name: "不撞词",
     description: "合作猜词：每人给猜词者写一个词作线索，但和别人撞了的线索会被划掉。",
     minPlayers: 3,

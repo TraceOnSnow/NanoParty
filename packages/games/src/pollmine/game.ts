@@ -158,6 +158,7 @@ function advance(state: PollMineState, ctx: GameContext): GameResult<PollMineSta
 export const pollMineGame = defineGame<PollMineState, Action, PollMineView, Config>({
   meta: {
     id: "pollmine",
+    category: "投票脑洞",
     name: "猜大家选",
     description: "先各自秘密回答一道选择题，再分两队轮流猜「哪些选项有人选了」。猜到没人选的就踩雷。",
     minPlayers: 4,

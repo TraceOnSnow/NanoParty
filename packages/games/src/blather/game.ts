@@ -191,6 +191,7 @@ function advance(state: BlatherState, ctx: GameContext): GameResult<BlatherState
 export const blatherGame = defineGame<BlatherState, Action, BlatherView, Config>({
   meta: {
     id: "blather",
+    category: "词语联想",
     name: "词块描述",
     description: "描述者不能自由说话，只能用几个固定句式和一小撮词拼句子。「它是一种东西」「它会发光」——猜猜是什么？",
     minPlayers: 3,

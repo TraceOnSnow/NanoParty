@@ -126,6 +126,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const syncGame = defineGame<SyncState, Action, SyncView, Config>({
   meta: {
     id: "sync",
+    category: "卡牌",
     name: "心照不宣",
     description:
       "合作游戏，没有回合。每人手里几张 1–100 的数字牌，全桌要从小到大把它们打完——不许说自己有什么，全凭感觉什么时候轮到自己。",

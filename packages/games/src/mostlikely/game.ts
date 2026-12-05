@@ -133,6 +133,7 @@ function advance(state: MostLikelyState, ctx: GameContext): GameResult<MostLikel
 export const mostLikelyGame = defineGame<MostLikelyState, Action, MostLikelyView, Config>({
   meta: {
     id: "mostlikely",
+    category: "投票脑洞",
     name: "谁最可能",
     description: "「谁最可能……」每人投给最符合情境的那位朋友，看看大家想的是不是一样。",
     minPlayers: 3,

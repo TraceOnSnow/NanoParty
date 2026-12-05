@@ -285,6 +285,7 @@ function play(state: EchoState, me: PlayerId, index: number, ctx: GameContext): 
 export const echoGame = defineGame<EchoState, Action, EchoView, Config>({
   meta: {
     id: "echo",
+    category: "词语联想",
     name: "撞答案",
     description: "同一个题目，每人偷偷写六个答案。轮到你亮一个：有人和你写得一样，奖池归你；没人一样，你往奖池里交钱。",
     minPlayers: 3,

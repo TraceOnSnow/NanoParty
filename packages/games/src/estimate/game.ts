@@ -161,6 +161,7 @@ function advance(state: EstimateState, ctx: GameContext): GameResult<EstimateSta
 export const estimateGame = defineGame<EstimateState, EstimateAction, EstimateView, EstimateConfig>({
   meta: {
     id: "estimate",
+    category: "推理竞猜",
     name: "估数字",
     description: "每轮一道数字题，所有人同时秘密作答，最接近的人得分。（架构验证用示例玩法）",
     minPlayers: 2,

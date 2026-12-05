@@ -124,6 +124,7 @@ function play(state: FlushState, p: PlayerId, card: number, ctx: GameContext): G
 export const flushGame = defineGame<FlushState, Action, FlushView, Config>({
   meta: {
     id: "flush",
+    category: "卡牌",
     name: "压牌出清",
     description: "把牌打到面前，比你小的牌全被压掉、主人要摸牌；撑过一整圈的牌就能扔掉。先出清的人赢。",
     minPlayers: 3,

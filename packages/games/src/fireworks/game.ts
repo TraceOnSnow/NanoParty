@@ -171,6 +171,7 @@ const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
 export const fireworksGame = defineGame<FireworksState, Action, FireworksView, Config>({
   meta: {
     id: "fireworks",
+    category: "卡牌",
     name: "烟花接龙",
     description: "合作游戏。你看得到所有人的牌，唯独看不到自己的。靠队友有限的提示，把五种颜色的烟花各自从 1 接到 5。",
     minPlayers: MIN_PLAYERS,

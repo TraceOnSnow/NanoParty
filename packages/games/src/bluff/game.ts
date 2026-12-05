@@ -172,6 +172,7 @@ function advance(state: BluffState, ctx: GameContext): GameResult<BluffState> {
 export const bluffGame = defineGame<BluffState, Action, BluffView, Config>({
   meta: {
     id: "bluff",
+    category: "推理竞猜",
     name: "真假难辨",
     description: "给一条冷知识编个以假乱真的答案，混进真答案里，看谁能骗到人、谁能认出真的。",
     minPlayers: 3,
