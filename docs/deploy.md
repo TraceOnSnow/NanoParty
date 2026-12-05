@@ -27,6 +27,36 @@ docker compose up -d --build
 
 - **安全提示**：邀请链接是随机令牌，拿到链接的人都能加入，请只发给朋友；管理员密码不是邀请码。模型密钥只在服务端使用，不会发送到浏览器。
 
+## 邀请链接有效期
+
+邀请链接默认 24 小时后失效（`INVITE_TTL_HOURS`，0 = 永不过期）。过期只挡新加入，已在房间里的人不受影响；房主点「更换链接」得到新链接并重新计时。房主大厅会显示有效期，过期后复制按钮变灰。
+
+## 可选：不经 CDN 的直连入口（`DIRECT_ORIGIN`）
+
+CDN 对某些地区（比如中国大陆）线路很差时，可以再开一个不经 CDN 的地址给那里的朋友用。它直接暴露源站，所以不对所有人开放：
+
+- 反向代理对这个地址的每个请求先问应用 `GET /api/gate/check`（nginx `auth_request`），204 放行、401 拒绝；只有 `/join/<token>` 和 `/gate` 不需要验证。
+- 浏览器打开有效、未过期的邀请链接，或在 `/gate` 输入管理员密码，会得到一个 30 天有效的通行 Cookie（`np_gate`，HttpOnly，用由管理员密码派生的密钥签名；改管理员密码 = 吊销所有通行证）。
+- 设置 `DIRECT_ORIGIN=https://<直连域名>` 后，房主大厅多出「复制国内直连链接」。
+
+nginx 片段：
+
+```nginx
+location = /_np_gate {
+    internal;
+    proxy_pass http://app:3000/api/gate/check;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Host $host;
+}
+location ^~ /join/ { proxy_pass http://app:3000; }   # 加上 WebSocket 等常规反代设置
+location = /gate   { proxy_pass http://app:3000; }
+location / {
+    auth_request /_np_gate;
+    proxy_pass http://app:3000;
+}
+```
+
 ## 作者自己那台服务器的部署
 
 `compose.production.yaml` 复用现有 Nginx 的 `homepage-web_default` 网络，应用别名为 `nanoparty-app`，宿主端口仅绑定 `127.0.0.1:3100`。数据库使用独立的 `nanoparty_pgdata` 卷。

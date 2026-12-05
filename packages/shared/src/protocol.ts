@@ -266,6 +266,10 @@ export interface RoomView {
   me: { playerId: PlayerId; isHost: boolean };
   /** Only present for the host. */
   inviteToken?: string;
+  /** Host only: when the invite link expires (epoch ms); null = never. */
+  inviteExpiresAt?: number | null;
+  /** Host only: the optional direct entry (an address without the CDN) for building a second invite link. */
+  directOrigin?: string;
   members: MemberView[];
   sessionId: string;
   scoreboard: ScoreEntry[];
