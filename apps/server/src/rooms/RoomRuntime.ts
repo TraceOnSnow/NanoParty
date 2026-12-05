@@ -62,6 +62,7 @@ import {
 import { RateLimiter } from "../util/rateLimit.ts";
 import { newId, randomToken, sha256 } from "../util/tokens.ts";
 import { computeResult, type LiveInteraction, respondersOf, summarize, toView, validateResponse } from "./canvas.ts";
+import { inviteExpiry } from "./invites.ts";
 import {
   computeSettlement,
   creditAdjustment,
@@ -87,6 +88,8 @@ export interface RuntimeDeps {
   gameNotes?: Record<string, { alias?: string; note?: string }>;
   now?: () => number;
   random?: () => number;
+  /** Invite link lifetime (hours, 0 = never expires; default 24) and the optional direct entry origin. */
+  invites?: { ttlHours?: number; directOrigin?: string };
 }
 
 export type Send = (type: string, payload: unknown) => void;
@@ -182,6 +185,7 @@ export class RoomRuntime implements AgentRoomPort {
     readonly roomId: string,
     private readonly roomName: string,
     private inviteToken: string,
+    private inviteExpiresAt: Date | null,
     private hostPlayerId: PlayerId,
     private sessionId: string,
   ) {
@@ -214,7 +218,15 @@ export class RoomRuntime implements AgentRoomPort {
     }
     if (!session) throw new Error("failed to open party session");
 
-    const rt = new RoomRuntime(deps, room.id, room.name, room.inviteToken, room.hostPlayerId, session.id);
+    const rt = new RoomRuntime(
+      deps,
+      room.id,
+      room.name,
+      room.inviteToken,
+      room.inviteExpiresAt,
+      room.hostPlayerId,
+      session.id,
+    );
 
     for (const p of await db
       .select()
@@ -714,9 +726,15 @@ export class RoomRuntime implements AgentRoomPort {
       case "rotateInvite": {
         if (!isHost) return { ok: false, error: "只有房主可以更换邀请链接" };
         const token = randomToken();
-        await this.deps.db.update(rooms).set({ inviteToken: token }).where(eq(rooms.id, this.roomId));
+        // A new link also starts a new validity period.
+        const expiresAt = inviteExpiry(this.now(), this.deps.invites?.ttlHours);
+        await this.deps.db
+          .update(rooms)
+          .set({ inviteToken: token, inviteExpiresAt: expiresAt })
+          .where(eq(rooms.id, this.roomId));
         // The old link stops admitting new players; people already in the room are unaffected.
         this.inviteToken = token;
+        this.inviteExpiresAt = expiresAt;
         this.broadcast();
         return { ok: true };
       }
@@ -1519,7 +1537,13 @@ export class RoomRuntime implements AgentRoomPort {
     return {
       room: { id: this.roomId, name: this.roomName },
       me: { playerId, isHost },
-      ...(isHost ? { inviteToken: this.inviteToken } : {}),
+      ...(isHost
+        ? {
+            inviteToken: this.inviteToken,
+            inviteExpiresAt: this.inviteExpiresAt?.getTime() ?? null,
+            ...(this.deps.invites?.directOrigin ? { directOrigin: this.deps.invites.directOrigin } : {}),
+          }
+        : {}),
       members: [...this.members.values()].map((m) => ({
         id: m.id,
         nickname: m.nickname,

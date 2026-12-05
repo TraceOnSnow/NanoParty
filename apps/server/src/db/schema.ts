@@ -9,6 +9,8 @@ export const rooms = pgTable("rooms", {
   name: text("name").notNull(),
   /** Random invite credential. Rotating it revokes the old link (blocks new joins only). */
   inviteToken: text("invite_token").notNull().unique(),
+  /** When the current invite link stops admitting new players; null = it never expires. */
+  inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
   hostPlayerId: text("host_player_id").notNull(),
   /** The AI host's own short note about what it is in the middle of organising. */
   agentNote: text("agent_note"),
