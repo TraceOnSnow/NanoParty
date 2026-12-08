@@ -3,6 +3,7 @@
  * Talks to the public REST API with fetch, so no extra dependency is needed.
  */
 import { z } from "zod";
+import { toolErrorText } from "../util/errors.ts";
 import type { AgentModel, AgentRunInput, AgentRunResult } from "./model.ts";
 
 export interface GeminiModelOptions {
@@ -104,7 +105,7 @@ export class GeminiAgentModel implements AgentModel {
     try {
       return await tool.run(parsed.data);
     } catch (e) {
-      return `工具执行失败：${e instanceof Error ? e.message : "未知错误"}`;
+      return `工具执行失败：${toolErrorText(e)}`;
     }
   }
 
