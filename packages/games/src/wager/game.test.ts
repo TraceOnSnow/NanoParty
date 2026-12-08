@@ -22,6 +22,8 @@ describe("wager", () => {
       { playerId: "a", value: 123 },
     ]);
     expect(t.wire("c")).not.toContain("88");
+    // Only a player's own estimate can be backed, not an inherited object key.
+    expect(t.rejects(as("a"), { type: "bet", on: "constructor" })).toBe(true);
     t.do(as("a"), { type: "bet", on: "b" });
     expect(t.view("c").myBet).toBeNull();
     expect(t.view("c").reveal).toBeNull();

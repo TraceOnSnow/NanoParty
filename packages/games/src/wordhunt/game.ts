@@ -369,7 +369,8 @@ export const wordHuntGame = defineGame<WordHuntState, Action, WordHuntView, Conf
       fellowWolves: role === "wolf" ? wolves(state).filter((p) => p !== viewer) : [],
       questions: state.questions,
       finder: state.finder,
-      accusers: accusers(state),
+      // While the wolves hunt the seer, only they may see who is hunting (the spec keeps the wolf hidden).
+      accusers: state.phase === "found" && role !== "wolf" ? [] : accusers(state),
       // In the wolves' hunt, who is acting would give the wolves away.
       submitted: state.phase === "timeUp" ? Object.keys(state.accusations) : [],
       myAccusation: state.accusations[viewer] ?? null,

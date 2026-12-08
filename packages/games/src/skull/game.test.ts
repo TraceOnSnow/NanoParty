@@ -53,6 +53,8 @@ describe("skull", () => {
     t.do(as("a"), { type: "bid", value: 3 }); // the maximum: flip at once
     // a flips own skull first: fails, loses a random disc (random() = 0 -> a flower)
     expect(t.state.result).toEqual({ challenger: "a", success: false, lostDisc: "flower", eliminated: false });
+    expect(t.view("a").result?.lostDisc).toBe("flower");
+    expect(t.view("b").result).toEqual({ challenger: "a", success: false, lostDisc: null, eliminated: false });
     expect(t.state.owned.a).toEqual({ flowers: 2, skull: true });
     t.do(host, { type: "next" });
     setupAll(t, { a: "flower", b: "flower", c: "flower" });

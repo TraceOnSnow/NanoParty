@@ -206,7 +206,11 @@ export const mostLikelyGame = defineGame<MostLikelyState, Action, MostLikelyView
   skip: {
     key: (state) => (state.phase === "vote" ? `r${state.round}` : null),
     voters: (state) => state.participants,
-    apply: (state, ctx) => advance(state, ctx),
+    // The skipped round's votes were never revealed and must not be shown by the next phase.
+    apply: (state, ctx) => {
+      state.votes = {};
+      return advance(state, ctx);
+    },
   },
   currentContentId: (state) => (state.phase === "pick" || state.phase === "finished" ? null : state.prompt.contentId),
   offer(state, items) {
