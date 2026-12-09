@@ -310,6 +310,8 @@ export const blatherGame = defineGame<BlatherState, Action, BlatherView, Config>
   },
   atSafePoint: (state) => state.phase === "pick" || state.phase === "reveal",
   deadline: (state) => (state.phase === "pick" || state.phase === "describe" ? state.deadlineAt : null),
+  // The candidates are secret, so the host cannot choose in the picker's place; they may stop waiting instead.
+  waiting: (state) => state.phase === "pick",
   onTimeout(state, ctx) {
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);

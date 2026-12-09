@@ -43,6 +43,7 @@
 - `view(state, playerId)`：某位玩家能看到的内容——**秘密信息隔离的唯一出口**。
 - `publicSummary(state)`：给 AI 主持的、不含秘密的文字描述。
 - `deadline / onTimeout / onResume`：计时由运行时调度，模块只声明截止时间和超时后的状态变化。
+- `waiting`（可选）：游戏正在等玩家、且 `onTimeout` 知道怎么替缺席的人处理时为真。没有计时在走（时限设为 0 或该阶段本来不计时）时，房主可以「不等了」（`stopWaiting`），运行时按超时处理一次。
 - `ctx` 注入一切外部因素：`now`、`random`、当前成员、`drawContent()`。
 
 平台不提供通用规则 DSL；每款游戏自己写状态机，复用的是房间、身份、计时、内容、成绩这些平台能力。

@@ -152,6 +152,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("dismissSuggestion") }),
   /** `key` binds the vote to the item on screen; a vote for an earlier item is rejected. */
   z.object({ type: z.literal("voteSkip"), segmentId: z.string(), key: z.string() }),
+  /** Host: stop waiting for players in an untimed phase; the game moves on as if time had run out. */
+  z.object({ type: z.literal("stopWaiting"), segmentId: z.string() }),
   z.object({ type: z.literal("contentFeedback"), segmentId: z.string(), contentId: z.string(), kind: feedbackKind }),
   /** `entryId` points at one item of the game's log (e.g. a judged question). */
   z.object({
@@ -239,6 +241,8 @@ export interface SegmentView {
   view: unknown;
   /** Present while the current item can be skipped by vote. */
   skip: { key: string; votes: number; needed: number; canVote: boolean; voted: boolean } | null;
+  /** The viewer is the host and may stop waiting for absent players (see the `stopWaiting` command). */
+  canStopWaiting: boolean;
   /** Raw points earned in this game so far; they become party points only at settlement. */
   rawScores: ScoreEntry[];
   /** Content item on screen that feedback can be given on. */

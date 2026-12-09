@@ -674,6 +674,15 @@ export class RoomRuntime implements AgentRoomPort {
         }
         return ack;
       }
+      case "stopWaiting": {
+        if (!isHost) return { ok: false, error: "只有房主可以不再等待" };
+        const seg = this.segment;
+        if (!seg || seg.id !== command.segmentId) return { ok: false, error: "这局游戏已经结束" };
+        if (!seg.module.onTimeout || !this.canStopWaiting(seg)) return { ok: false, error: "现在没有在等人" };
+        const made = this.makeContext(seg);
+        this.logEvent("game.stopWaiting", playerId, { phase: (seg.state as { phase?: string }).phase ?? null });
+        return this.commit(seg, seg.module.onTimeout(structuredClone(seg.state), made.ctx), made);
+      }
       case "contentFeedback": {
         const seg = this.segment;
         if (!seg || seg.id !== command.segmentId) return { ok: false, error: "这局游戏已经结束" };
@@ -1571,6 +1580,7 @@ export class RoomRuntime implements AgentRoomPort {
             status: seg.status,
             view: seg.module.view(seg.state, playerId),
             skip: this.skipViewFor(seg, playerId),
+            canStopWaiting: isHost && this.canStopWaiting(seg),
             rawScores: [...this.segmentRaw.entries()]
               .map(([p, points]) => ({ playerId: p, points }))
               .sort((a, b) => b.points - a.points),
@@ -1608,6 +1618,16 @@ export class RoomRuntime implements AgentRoomPort {
         queued: this.canvasQueue.length,
       },
     };
+  }
+
+  /** Untimed waits only: a running timer will move the game on by itself. */
+  private canStopWaiting(seg: LiveSegment): boolean {
+    return (
+      seg.status === "active" &&
+      !!seg.module.onTimeout &&
+      (seg.module.waiting?.(seg.state) ?? false) &&
+      (seg.module.deadline?.(seg.state) ?? null) === null
+    );
   }
 
   private skipViewFor(seg: LiveSegment, playerId: PlayerId): SegmentView["skip"] {

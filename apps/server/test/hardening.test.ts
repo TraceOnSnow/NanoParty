@@ -135,3 +135,33 @@ describe("AI calls", () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe("absent players in untimed phases", () => {
+  it("lets the host stop waiting for an absent picker whose candidates are secret", async () => {
+    const { clients } = await setup(4);
+    const [host, b] = clients as [TestClient, TestClient, TestClient, TestClient];
+    expect(await host.cmd({ type: "startGame", gameId: "wordhunt", config: { rounds: 1, pickSeconds: 0 } })).toEqual({
+      ok: true,
+    });
+    const segmentId = host.view.segment?.id ?? "";
+    const phase = () => (host.view.segment?.view as { phase?: string } | undefined)?.phase;
+    expect(phase()).toBe("pick");
+    expect(host.view.segment?.canStopWaiting).toBe(true);
+    expect(b.view.segment?.canStopWaiting).toBe(false);
+    expect(await b.cmd({ type: "stopWaiting", segmentId })).toMatchObject({ ok: false });
+    expect(await host.cmd({ type: "stopWaiting", segmentId })).toEqual({ ok: true });
+    expect(phase()).toBe("ask");
+    expect(host.view.segment?.canStopWaiting).toBe(false);
+    expect(await host.cmd({ type: "stopWaiting", segmentId })).toMatchObject({ ok: false });
+  });
+
+  it("does not offer it while a timer is running", async () => {
+    const { clients } = await setup(4);
+    const [host] = clients as [TestClient, TestClient, TestClient, TestClient];
+    await host.cmd({ type: "startGame", gameId: "wordhunt", config: { rounds: 1, pickSeconds: 60 } });
+    expect(host.view.segment?.canStopWaiting).toBe(false);
+    expect(await host.cmd({ type: "stopWaiting", segmentId: host.view.segment?.id ?? "" })).toMatchObject({
+      ok: false,
+    });
+  });
+});
