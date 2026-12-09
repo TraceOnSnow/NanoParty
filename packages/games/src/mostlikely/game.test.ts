@@ -33,7 +33,7 @@ describe("mostlikely", () => {
     if (!skipped?.ok) throw new Error("skip failed");
     t.state = skipped.state;
     expect(t.state.phase).toBe("pick");
-    expect(t.view("c").reveal?.votes ?? {}).toEqual({});
+    expect(t.view("c").reveal ?? { votes: {}, top: [] }).toEqual({ votes: {}, top: [] });
     expect(t.wire("c")).not.toContain('"a":"b"');
   });
 

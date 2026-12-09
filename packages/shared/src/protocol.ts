@@ -12,13 +12,15 @@ import type { SettlementRow } from "./scoring.ts";
 export const NICKNAME_MAX = 20;
 export const CHAT_MAX = 500;
 
-export const nicknameSchema = z.string().trim().min(1).max(NICKNAME_MAX);
+// Postgres text cannot hold NUL; refuse it here instead of failing the insert.
+const storable = (s: string) => !s.includes("\u0000");
+export const nicknameSchema = z.string().trim().min(1).max(NICKNAME_MAX).refine(storable);
 
 // ---------- REST ----------
 
 export const createRoomRequest = z.object({
   adminPassword: z.string().min(1),
-  roomName: z.string().trim().min(1).max(40),
+  roomName: z.string().trim().min(1).max(40).refine(storable),
   nickname: nicknameSchema,
 });
 export type CreateRoomRequest = z.infer<typeof createRoomRequest>;

@@ -738,7 +738,7 @@ export class RoomRuntime implements AgentRoomPort {
         if (!live || live.id !== command.interactionId || live.status !== "open") {
           return { ok: false, error: "这个互动已经结束了" };
         }
-        const responders = respondersOf(live.spec, [...this.members.keys()]);
+        const responders = respondersOf(this.currentSpec(live.spec), [...this.members.keys()]);
         if (!responders.includes(playerId)) return { ok: false, error: "这个互动不需要你回应" };
         // A confirmation carries a host action (starting a game); the host may have changed since it was asked.
         if (live.spec.kind === "confirm" && !isHost) return { ok: false, error: "只有房主可以确认" };
@@ -1374,6 +1374,11 @@ export class RoomRuntime implements AgentRoomPort {
   }
 
   /** Writes the AI recap text for an ended party in the background. Failure leaves the structured recap intact. */
+  /** A confirmation is always addressed to whoever is host now, not to the host when it was asked. */
+  private currentSpec(spec: InteractionSpec): InteractionSpec {
+    return spec.kind === "confirm" ? { ...spec, audience: [this.hostPlayerId] } : spec;
+  }
+
   /** Never rejects: it runs detached, and one summary per party is in flight at a time. */
   private async generateSummary(sessionId: string) {
     if (this.summarizing.has(sessionId)) return;
@@ -1592,7 +1597,7 @@ export class RoomRuntime implements AgentRoomPort {
       canvas: {
         current: this.canvasCurrent
           ? toView(
-              this.canvasCurrent,
+              { ...this.canvasCurrent, spec: this.currentSpec(this.canvasCurrent.spec) },
               playerId,
               [...this.members.keys()],
               this.canvasCurrent.spec.kind === "confirm"

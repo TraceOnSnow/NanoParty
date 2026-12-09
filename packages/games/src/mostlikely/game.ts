@@ -209,6 +209,7 @@ export const mostLikelyGame = defineGame<MostLikelyState, Action, MostLikelyView
     // The skipped round's votes were never revealed and must not be shown by the next phase.
     apply: (state, ctx) => {
       state.votes = {};
+      state.top = [];
       return advance(state, ctx);
     },
   },

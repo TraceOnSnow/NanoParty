@@ -1,4 +1,5 @@
 /** Regressions from the 2026-12-09 review: room membership, host-only confirmations, AI cost and failure paths. */
+import { createRoomRequest, nicknameSchema } from "@apr/shared";
 import { DrizzleQueryError } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentModel } from "../src/agent/model.ts";
@@ -47,7 +48,7 @@ describe("room membership", () => {
 });
 
 describe("host-only confirmations", () => {
-  it("does not let a former host approve a start-game request addressed to them", async () => {
+  it("hands a pending start-game confirmation to the new host", async () => {
     const { runtime, clients } = await setup(3);
     const [host, b] = clients as [TestClient, TestClient, TestClient];
     expect((await runtime.proposeStartGame("mostlikely", {}, "来一局")).ok).toBe(true);
@@ -57,6 +58,10 @@ describe("host-only confirmations", () => {
 
     expect(await host.cmd({ type: "respond", interactionId, value: true })).toMatchObject({ ok: false });
     expect(host.view.segment).toBeNull();
+    // The request now belongs to the new host, who can approve it.
+    expect(b.view.canvas.current?.canRespond).toBe(true);
+    expect(await b.cmd({ type: "respond", interactionId, value: true })).toEqual({ ok: true });
+    expect(b.view.segment).not.toBeNull();
   });
 });
 
@@ -69,6 +74,12 @@ describe("text that the database cannot store", () => {
     // Preferences still save afterwards (a stored NUL used to make every later save fail).
     expect(await host.cmd({ type: "setPrefs", prefs: { want: "动漫" } })).toEqual({ ok: true });
     expect(await b.runtime.handleChat(b.playerId, "hi\u0000")).toMatchObject({ ok: false });
+  });
+
+  it("refuses NUL in nicknames and room names", () => {
+    expect(nicknameSchema.safeParse("小明\u0000").success).toBe(false);
+    expect(nicknameSchema.safeParse("小明").success).toBe(true);
+    expect(createRoomRequest.safeParse({ adminPassword: "x", roomName: "a\u0000", nickname: "b" }).success).toBe(false);
   });
 
   it("keeps query parameters (raw game state) out of logged error text", () => {

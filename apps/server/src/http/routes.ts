@@ -8,6 +8,7 @@ import type { Db } from "../db/client.ts";
 import { partySessions, players, rooms } from "../db/schema.ts";
 import type { RoomManager } from "../rooms/RoomManager.ts";
 import { buildRecap, listParties } from "../rooms/recap.ts";
+import { describeError } from "../util/errors.ts";
 import { RateLimiter } from "../util/rateLimit.ts";
 import { newId, randomToken, safeEqual, sha256 } from "../util/tokens.ts";
 
@@ -167,7 +168,7 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
   }
 
   app.use((err: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
-    console.error("[http] unhandled error:", err instanceof Error ? err.message : err);
+    console.error("[http] unhandled error:", describeError(err));
     res.status(500).json({ error: "服务器内部错误" });
   });
 }
