@@ -2,12 +2,17 @@
  * Invite expiry and the gated direct entry, over real HTTP.
  * The direct entry is reached as `localhost`, the normal address as `127.0.0.1` (same server).
  */
+import { createHmac } from "node:crypto";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { JoinResponse } from "@apr/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type App, startApp } from "../src/app.ts";
 import type { Config } from "../src/config.ts";
 import { GATE_COOKIE, issueGate } from "../src/http/gate.ts";
+import { MIGRATIONS_DIR } from "../src/paths.ts";
 
 const ADMIN = "test-admin-password";
 
@@ -54,9 +59,9 @@ afterEach(async () => {
   app = null;
 });
 
-async function boot() {
+async function boot(overrides: Partial<Config> = {}) {
   const port = await freePort();
-  app = await startApp(config(port), { agentModel: null });
+  app = await startApp({ ...config(port), ...overrides }, { agentModel: null });
   const main = `http://127.0.0.1:${port}`;
   const direct = `http://localhost:${port}`;
   const created = await fetch(`${main}/api/rooms`, {
@@ -162,5 +167,68 @@ describe("direct entry gate", () => {
     // A pass signed with another admin password is not accepted either.
     const foreign = `${GATE_COOKIE}=${issueGate("another-password", now)}`;
     expect((await fetch(`${direct}/api/gate/check`, { headers: { cookie: foreign } })).status).toBe(401);
+  });
+});
+
+describe("direct entry pass", () => {
+  it("is a host-only, HttpOnly, Secure cookie", async () => {
+    const { main, direct, seat } = await boot();
+    const invite = await inviteOf(main, seat);
+    const cookie = (await fetch(`${direct}/join/${invite}`)).headers
+      .getSetCookie()
+      .find((c) => c.startsWith(`${GATE_COOKIE}=`));
+    const attrs = (cookie ?? "").split(";").map((a) => a.trim().toLowerCase());
+    expect(attrs).toEqual(expect.arrayContaining(["httponly", "secure", "samesite=lax", "path=/"]));
+    expect(attrs.some((a) => a.startsWith("domain="))).toBe(false);
+  });
+
+  it("is not signed with a key that one fast hash of the admin password gives", () => {
+    const value = issueGate(ADMIN, Date.now());
+    const [exp, sig] = value.split(".") as [string, string];
+    const fastKey = createHmac("sha256", "nanoparty-direct-gate").update(ADMIN).digest();
+    expect(sig).not.toBe(createHmac("sha256", fastKey).update(exp).digest("base64url"));
+    expect(sig).not.toBe(createHmac("sha256", ADMIN).update(exp).digest("base64url"));
+  });
+
+  it("is not handed out on the normal address when a client claims the direct host", async () => {
+    const { main, seat } = await boot({ trustProxy: true });
+    const invite = await inviteOf(main, seat);
+    const port = new URL(main).port;
+    const res = await fetch(`${main}/join/${invite}`, { headers: { "x-forwarded-host": `localhost:${port}` } });
+    expect(passOf(res)).toBeUndefined();
+  });
+});
+
+describe("migration 0005", () => {
+  it("gives rooms that existed before it one validity period", async () => {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { drizzle } = await import("drizzle-orm/pglite");
+    const { migrate } = await import("drizzle-orm/pglite/migrator");
+    const dir = mkdtempSync(join(tmpdir(), "np-migrations-"));
+    const client = new PGlite();
+    try {
+      // Up to 0004 only, as a database from before the direct entry.
+      cpSync(MIGRATIONS_DIR, dir, { recursive: true });
+      const journalPath = join(dir, "meta", "_journal.json");
+      const journal = JSON.parse(readFileSync(journalPath, "utf8")) as { entries: { idx: number }[] };
+      journal.entries = journal.entries.filter((e) => e.idx <= 4);
+      writeFileSync(journalPath, JSON.stringify(journal));
+      const db = drizzle(client);
+      await migrate(db, { migrationsFolder: dir });
+      await client.query(
+        "insert into rooms (id, name, invite_token, host_player_id) values ('r_old', 'old', 'tok_old', 'p_old')",
+      );
+
+      const before = Date.now();
+      await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+      const { rows } = await client.query<{ invite_expires_at: Date | null }>(
+        "select invite_expires_at from rooms where id = 'r_old'",
+      );
+      const expires = rows[0]?.invite_expires_at?.getTime() ?? 0;
+      expect(Math.abs(expires - (before + 24 * 3_600_000))).toBeLessThan(5 * 60_000);
+    } finally {
+      await client.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -47,7 +47,10 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
 
   // Direct entry (see gate.ts): the pass is only handed out and checked for that address.
   const directHost = config.directOrigin ? new URL(config.directOrigin).hostname : null;
-  const isDirect = (req: Request) => directHost !== null && req.hostname === directHost;
+  // The Host header, not req.hostname: behind a trusted proxy req.hostname follows X-Forwarded-Host,
+  // which the client can set.
+  const hostOf = (req: Request) => (req.headers.host ?? "").replace(/:\d+$/, "").toLowerCase();
+  const isDirect = (req: Request) => directHost !== null && hostOf(req) === directHost;
   const hasGate = (req: Request) =>
     verifyGate(config.adminPassword, readCookie(req.headers.cookie, GATE_COOKIE), Date.now());
 

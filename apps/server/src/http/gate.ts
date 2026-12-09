@@ -6,15 +6,27 @@
  *
  * The pass is a signed expiry time in an HttpOnly cookie. The signing key is derived from the admin
  * password, so changing the password revokes every pass. No new secret has to be managed.
+ * Everyone with an invite gets a pass, so the key comes from a slow derivation (scrypt): a pass must
+ * not make guessing the admin password cheap.
  */
-import { createHmac } from "node:crypto";
+import { createHmac, scryptSync } from "node:crypto";
 import { safeEqual } from "../util/tokens.ts";
 
 export const GATE_COOKIE = "np_gate";
 export const GATE_DAYS = 30;
 
-const signingKey = (adminPassword: string) =>
-  createHmac("sha256", "nanoparty-direct-gate").update(adminPassword).digest();
+const keys = new Map<string, Buffer>();
+
+/** Derived once per password (about 0.1 s), then reused. */
+function signingKey(adminPassword: string): Buffer {
+  let key = keys.get(adminPassword);
+  if (!key) {
+    key = scryptSync(adminPassword, "nanoparty-direct-gate", 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+    if (keys.size >= 4) keys.clear();
+    keys.set(adminPassword, key);
+  }
+  return key;
+}
 
 const sign = (adminPassword: string, exp: number) =>
   createHmac("sha256", signingKey(adminPassword)).update(String(exp)).digest("base64url");
