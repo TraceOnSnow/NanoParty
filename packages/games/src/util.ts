@@ -56,3 +56,22 @@ export const secondsOption = (key: string, label: string, def: number) => ({
   default: def,
   hint: "0 = 不限时",
 });
+
+/**
+ * Content games keep the round on screen when the game ends. It is shown in full only if it was
+ * settled: a round that was skipped or voided at the end keeps its secrets (answer, word, votes).
+ */
+export interface EndsWithRound {
+  phase: string;
+  /** Set when the game ends: the round on screen was never revealed. */
+  unsettled?: boolean;
+}
+
+/** Call just before moving to "finished". */
+export function markEnd(state: EndsWithRound): void {
+  state.unsettled = state.phase !== "reveal";
+}
+
+/** Whether the current round may be shown in full. */
+export const shownInFull = (state: EndsWithRound): boolean =>
+  state.phase === "reveal" || (state.phase === "finished" && !state.unsettled);

@@ -31,7 +31,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { secondsOption, timer } from "../util.ts";
+import { markEnd, secondsOption, shownInFull, timer } from "../util.ts";
 
 export const QUESTION_MAX = 60;
 export const POINTS_SOLVER = 3;
@@ -140,6 +140,8 @@ export interface SoupState {
   firstHits: Record<number, PlayerId>;
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface SoupView {
@@ -171,6 +173,7 @@ const pickOpts = (state: SoupState) => ({
 });
 
 function finish(state: SoupState, why: SoupState["endedBecause"]): GameResult<SoupState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = why;
@@ -529,7 +532,7 @@ export const soupGame = defineGame<SoupState, Action, SoupView, Config>({
   onTimeout(state, ctx) {
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
-      if (!c) return advance(state, ctx);
+      if (!c) return finish(state, "no-content");
       startPlay(state, c, ctx);
       return { ok: true, state };
     }
@@ -545,7 +548,7 @@ export const soupGame = defineGame<SoupState, Action, SoupView, Config>({
   },
 
   view(state, viewer) {
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     const insider = state.phase !== "pick" && knows(state, viewer);
     return {
       round: state.round,
@@ -576,7 +579,7 @@ export const soupGame = defineGame<SoupState, Action, SoupView, Config>({
       .join("；");
     const host = state.mode === "ai" ? "由独立的 AI 裁判主持" : "由真人汤主主持";
     const base = `海龟汤 第 ${state.round} 轮（${host}），汤面：「${state.puzzle.surface}」。问答记录：${asked || "暂无"}`;
-    return state.phase === "play"
+    return !shownInFull(state)
       ? `${base}（汤底未公开；你不知道汤底，也不要猜测或替裁判回答）`
       : `${base}。汤底：${state.puzzle.solution}（已揭晓）`;
   },

@@ -15,6 +15,7 @@ import {
   type ScoreAward,
 } from "@apr/shared";
 import { z } from "zod";
+import { markEnd, shownInFull } from "../util.ts";
 
 export const ESTIMATE_CONTENT_TYPE = "numeric-fact";
 
@@ -72,6 +73,8 @@ export interface EstimateState {
   deadlineAt: number | null;
   results: RoundResult[] | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface EstimateView {
@@ -143,12 +146,14 @@ function settle(state: EstimateState): ScoreAward[] {
 function advance(state: EstimateState, ctx: GameContext): GameResult<EstimateState> {
   const { rounds } = state.config;
   if (rounds > 0 && state.round >= rounds) {
+    markEnd(state);
     state.phase = "finished";
     state.endedBecause = "rounds";
     return { ok: true, state, finished: true };
   }
   const question = drawQuestion(ctx);
   if (!question) {
+    markEnd(state);
     state.phase = "finished";
     state.endedBecause = "no-content";
     return { ok: true, state, finished: true };
@@ -277,6 +282,7 @@ export const estimateGame = defineGame<EstimateState, EstimateAction, EstimateVi
     if (state.phase === "answering") {
       return `${base}，已提交 ${Object.keys(state.guesses).length}/${state.participants.length} 人（答案与各人作答未公开）`;
     }
+    if (!shownInFull(state)) return `${base}，本轮未揭晓就结束了（答案与各人作答未公开）`;
     return `${base}，答案 ${state.question.answer}${state.question.unit}（已揭晓）`;
   },
 });

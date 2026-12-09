@@ -16,6 +16,7 @@ import {
   type ScoreAward,
 } from "@apr/shared";
 import { z } from "zod";
+import { markEnd, shownInFull } from "../util.ts";
 
 export const SPECTRUM_CONTENT_TYPE = "spectrum";
 export const CLUE_MAX = 30;
@@ -101,6 +102,8 @@ export interface SpectrumState {
   results: SpectrumResult[] | null;
   giverPoints: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface SpectrumView {
@@ -213,13 +216,16 @@ function settle(state: SpectrumState): ScoreAward[] {
   return awards;
 }
 
+function finish(state: SpectrumState, why: SpectrumState["endedBecause"]): GameResult<SpectrumState> {
+  markEnd(state);
+  state.phase = "finished";
+  state.endedBecause = why;
+  state.deadlineAt = null;
+  return { ok: true, state, finished: true };
+}
+
 function advance(state: SpectrumState, ctx: GameContext): GameResult<SpectrumState> {
-  if (state.config.rounds > 0 && state.round >= state.config.rounds) {
-    state.phase = "finished";
-    state.endedBecause = "rounds";
-    state.deadlineAt = null;
-    return { ok: true, state, finished: true };
-  }
+  if (state.config.rounds > 0 && state.round >= state.config.rounds) return finish(state, "rounds");
   state.round += 1;
   startRound(state, ctx);
   return { ok: true, state };
@@ -387,10 +393,10 @@ export const spectrumGame = defineGame<SpectrumState, SpectrumAction, SpectrumVi
     state.phase === "pick" || state.phase === "clue" || state.phase === "guessing" ? state.deadlineAt : null,
 
   onTimeout(state, ctx) {
-    // No choice in time: the first candidate is used (or the round is void if there is none).
+    // No choice in time: the first candidate is used; with none, the library is exhausted.
     if (state.phase === "pick") {
       const first = state.candidates[0];
-      if (!first) return advance(state, ctx);
+      if (!first) return finish(state, "no-content");
       beginClue(state, first, ctx);
       return { ok: true, state };
     }
@@ -408,7 +414,7 @@ export const spectrumGame = defineGame<SpectrumState, SpectrumAction, SpectrumVi
   },
 
   view(state, viewer) {
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     return {
       round: state.round,
       totalRounds: state.config.rounds,
@@ -445,6 +451,7 @@ export const spectrumGame = defineGame<SpectrumState, SpectrumAction, SpectrumVi
     if (state.phase === "guessing") {
       return `${base}，提示「${state.clue}」，已猜 ${Object.keys(state.guesses).length}/${guessers(state).length} 人（目标位置与各人猜测未公开）`;
     }
+    if (!shownInFull(state)) return `${base}，本轮未揭晓就结束了（目标位置与各人猜测未公开）`;
     return `${base}，提示「${state.clue}」，目标位置 ${state.target}（已揭晓）`;
   },
 });

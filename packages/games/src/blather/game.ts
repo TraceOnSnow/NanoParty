@@ -19,7 +19,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { norm, roundsOption, timer } from "../util.ts";
+import { markEnd, norm, roundsOption, shownInFull, timer } from "../util.ts";
 
 /** Sentence frames: `text` has one ____ filled from `words`. */
 export const FRAMES: readonly { text: string; words: readonly string[] }[] = [
@@ -137,6 +137,8 @@ export interface BlatherState {
   guesses: { by: PlayerId; text: string; close: boolean | null }[];
   winner: PlayerId | null;
   deadlineAt: number | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface BlatherView extends Omit<BlatherState, "config" | "pick" | "word"> {
@@ -177,13 +179,16 @@ function reveal(state: BlatherState): GameResult<BlatherState> {
   return { ok: true, state };
 }
 
+function finish(state: BlatherState): GameResult<BlatherState> {
+  markEnd(state);
+  state.phase = "finished";
+  state.step += 1;
+  state.deadlineAt = null;
+  return { ok: true, state, finished: true };
+}
+
 function advance(state: BlatherState, ctx: GameContext): GameResult<BlatherState> {
-  if ((state.config.rounds > 0 && state.round >= state.config.rounds) || ctx.players.length < 3) {
-    state.phase = "finished";
-    state.step += 1;
-    state.deadlineAt = null;
-    return { ok: true, state, finished: true };
-  }
+  if ((state.config.rounds > 0 && state.round >= state.config.rounds) || ctx.players.length < 3) return finish(state);
   state.round += 1;
   return openRound(state, ctx);
 }
@@ -308,7 +313,8 @@ export const blatherGame = defineGame<BlatherState, Action, BlatherView, Config>
   onTimeout(state, ctx) {
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
-      if (!c) return advance(state, ctx);
+      // The library has nothing left and nobody wrote a topic: end rather than reopen an empty pick.
+      if (!c) return finish(state);
       startRound(state, c, ctx);
       return { ok: true, state };
     }
@@ -322,7 +328,7 @@ export const blatherGame = defineGame<BlatherState, Action, BlatherView, Config>
 
   view(state, viewer) {
     const { config, pick, word, ...rest } = state;
-    const open = state.phase === "reveal" || state.phase === "finished";
+    const open = shownInFull(state);
     return {
       ...rest,
       totalRounds: config.rounds,
@@ -335,6 +341,6 @@ export const blatherGame = defineGame<BlatherState, Action, BlatherView, Config>
   publicSummary(state) {
     if (state.phase === "pick") return `词块描述 第 ${state.round} 轮：描述者正在选词`;
     const base = `词块描述 第 ${state.round} 轮。句子：${state.sentences.join("；") || "暂无"}。猜测：${state.guesses.map((g) => g.text).join("、") || "暂无"}`;
-    return state.phase === "describe" ? `${base}（答案未公开）` : `${base}。答案「${state.word.text}」（已揭晓）`;
+    return !shownInFull(state) ? `${base}（答案未公开）` : `${base}。答案「${state.word.text}」（已揭晓）`;
   },
 });

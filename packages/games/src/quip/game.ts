@@ -18,7 +18,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { groupVotes, roundsOption, secondsOption, shuffle, timer } from "../util.ts";
+import { groupVotes, markEnd, roundsOption, secondsOption, shownInFull, shuffle, timer } from "../util.ts";
 
 export const QUIP_MAX = 60;
 const payload = z.object({ text: z.string() });
@@ -56,6 +56,8 @@ export interface QuipState {
   votes: Record<PlayerId, number>;
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface QuipView {
@@ -126,6 +128,7 @@ function beginVote(state: QuipState, ctx: GameContext): GameResult<QuipState> {
 }
 
 function finishNoContent(state: QuipState): GameResult<QuipState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = "no-content";
@@ -146,6 +149,7 @@ const PICK = { schema: payload, contentType: "quip-prompt", allowCustom: true };
 
 function advance(state: QuipState, ctx: GameContext): GameResult<QuipState> {
   const end = (why: QuipState["endedBecause"]): GameResult<QuipState> => {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.endedBecause = why;
@@ -283,7 +287,7 @@ export const quipGame = defineGame<QuipState, Action, QuipView, Config>({
 
   view(state, viewer) {
     const voting = state.phase === "vote";
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     return {
       round: state.round,
       totalRounds: state.config.rounds,
@@ -313,6 +317,7 @@ export const quipGame = defineGame<QuipState, Action, QuipView, Config>({
     if (state.phase === "write")
       return `${base}，已作答 ${Object.keys(state.answers).length}/${state.participants.length} 人（回答未公开）`;
     if (state.phase === "vote") return `${base}，回答已匿名展示（作者与投票未公开）`;
+    if (!shownInFull(state)) return `${base}，本轮未揭晓就结束了（回答、作者与投票未公开）`;
     return `${base}，已揭晓`;
   },
 });

@@ -20,7 +20,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { groupVotes, norm, secondsOption, shuffle, timer } from "../util.ts";
+import { groupVotes, markEnd, norm, secondsOption, shownInFull, shuffle, timer } from "../util.ts";
 
 const POINTS_WIN = 3;
 const payload = oneclueContentSchema;
@@ -78,7 +78,9 @@ export interface WordHuntState {
   accused: PlayerId | null;
   winner: "village" | "wolves" | null;
   deadlineAt: number | null;
-  endedBecause: "rounds" | null;
+  endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface WordHuntView {
@@ -181,13 +183,18 @@ function closeAccusations(state: WordHuntState): GameResult<WordHuntState> {
   return settle(state, state.accused && state.roles[state.accused] === "wolf" ? "village" : "wolves");
 }
 
+function finish(state: WordHuntState, why: WordHuntState["endedBecause"]): GameResult<WordHuntState> {
+  markEnd(state);
+  state.phase = "finished";
+  state.step += 1;
+  state.endedBecause = why;
+  state.deadlineAt = null;
+  return { ok: true, state, finished: true };
+}
+
 function advance(state: WordHuntState, ctx: GameContext): GameResult<WordHuntState> {
   if ((state.config.rounds > 0 && state.round >= state.config.rounds) || ctx.players.length < 4) {
-    state.phase = "finished";
-    state.step += 1;
-    state.endedBecause = "rounds";
-    state.deadlineAt = null;
-    return { ok: true, state, finished: true };
+    return finish(state, "rounds");
   }
   state.round += 1;
   return openRound(state, ctx);
@@ -326,7 +333,7 @@ export const wordHuntGame = defineGame<WordHuntState, Action, WordHuntView, Conf
   onTimeout(state, ctx) {
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
-      if (!c) return advance(state, ctx);
+      if (!c) return finish(state, "no-content");
       startRound(state, c, ctx);
       return { ok: true, state };
     }
@@ -351,7 +358,7 @@ export const wordHuntGame = defineGame<WordHuntState, Action, WordHuntView, Conf
   },
 
   view(state, viewer) {
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     const role = viewer === state.mayor ? "mayor" : (state.roles[viewer] ?? null);
     const knows = revealed || role === "mayor" || role === "wolf" || role === "seer";
     return {
@@ -383,7 +390,7 @@ export const wordHuntGame = defineGame<WordHuntState, Action, WordHuntView, Conf
     if (state.phase === "pick") return `问出秘密词 第 ${state.round} 轮：村长正在选词`;
     const qa = state.questions.map((q) => `「${q.text}」→${q.answer ?? "待回答"}`).join("；");
     const base = `问出秘密词 第 ${state.round} 轮，阶段：${state.phase}。问答：${qa || "暂无"}`;
-    return state.phase === "reveal" || state.phase === "finished"
+    return shownInFull(state)
       ? `${base}。秘密词「${state.word.text}」，${state.winner === "wolves" ? "狼人" : "村民"}获胜（已揭晓）`
       : `${base}（秘密词与身份未公开）`;
   },

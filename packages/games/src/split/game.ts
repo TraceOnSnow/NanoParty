@@ -18,7 +18,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { roundsOption, secondsOption, timer } from "../util.ts";
+import { markEnd, roundsOption, secondsOption, shownInFull, timer } from "../util.ts";
 
 export const FILL_MAX = 30;
 export const BLANK = "____";
@@ -75,6 +75,8 @@ export interface SplitState {
   votes: Record<PlayerId, Record<PlayerId, boolean>>;
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface SplitView {
@@ -100,6 +102,7 @@ const PICK = { schema: payload, contentType: "split-prompt", allowCustom: true }
 export const splitPoints = (yes: number, no: number) => yes + no - Math.abs(yes - no);
 
 function finish(state: SplitState, why: SplitState["endedBecause"]): GameResult<SplitState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = why;
@@ -269,7 +272,7 @@ export const splitGame = defineGame<SplitState, Action, SplitView, Config>({
   onTimeout(state, ctx) {
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
-      if (!c) return advance(state, ctx);
+      if (!c) return finish(state, "no-content");
       startRound(state, c, ctx);
       return { ok: true, state };
     }
@@ -285,7 +288,7 @@ export const splitGame = defineGame<SplitState, Action, SplitView, Config>({
   },
 
   view(state, viewer) {
-    const open = state.phase === "vote" || state.phase === "reveal" || state.phase === "finished";
+    const open = state.phase === "vote" || shownInFull(state);
     return {
       round: state.round,
       totalRounds: state.config.rounds,
@@ -299,7 +302,7 @@ export const splitGame = defineGame<SplitState, Action, SplitView, Config>({
       versions: open ? Object.entries(state.fills).map(([author, fill]) => ({ author, fill })) : null,
       myVotes: state.votes[viewer] ?? null,
       deadlineAt: state.deadlineAt,
-      results: state.phase === "reveal" || state.phase === "finished" ? results(state) : null,
+      results: shownInFull(state) ? results(state) : null,
     };
   },
 
