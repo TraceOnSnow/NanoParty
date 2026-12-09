@@ -92,4 +92,33 @@ describe("crew", () => {
     t.do(host, { type: "next" });
     expect([t.state.mission, t.state.tasks.length]).toEqual([2, 2]);
   });
+  it("ends the mission when hands run out with three players (the 14th card is never played)", () => {
+    const t = table();
+    Object.assign(t.state, {
+      phase: "play",
+      commander: "a",
+      current: "a",
+      hands: { a: ["red-9", "red-3"], b: ["blue-2"], c: ["green-5"] },
+      tasks: [{ card: "red-3", owner: "a", done: false }],
+      trick: [],
+    });
+    t.do(as("a"), { type: "play", card: "red-9" }); // a's last trick; red-3 can never be played
+    t.do(as("b"), { type: "play", card: "blue-2" });
+    t.do(as("c"), { type: "play", card: "green-5" });
+    expect([t.state.phase, t.state.result, t.state.failedTask]).toEqual(["missionOver", "failure", "red-3"]);
+  });
+
+  it("a turn timeout at the end of a three-player mission does not throw", () => {
+    const t = new Table(game, makeCtx(["a", "b", "c"], [], Math.random), { missions: 1, tasks: 1, turnSeconds: 30 });
+    Object.assign(t.state, {
+      phase: "play",
+      commander: "a",
+      current: "a",
+      hands: { a: ["red-9", "red-3"], b: ["blue-2"], c: ["green-5"] },
+      tasks: [{ card: "red-3", owner: "a", done: false }],
+      trick: [],
+    });
+    for (let i = 0; i < 6 && t.state.phase === "play"; i++) t.timeout();
+    expect([t.state.phase, t.state.result]).toEqual(["missionOver", "failure"]);
+  });
 });
