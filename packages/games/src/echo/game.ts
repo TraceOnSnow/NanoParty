@@ -35,6 +35,13 @@ const BETS_PER_PLAYER = 4;
 /** Extra money added to the round's prize, growing by round. */
 const bonusOf = (round: number) => 30 + 20 * (round - 1);
 const POINTS_WIN = 3;
+/**
+ * What a player who sits down after the first round starts with (room setting `lateMoney`):
+ * 0 = the lowest balance at the table, 1 = the table average (rounded down to 10),
+ * 2 = the full starting money, but they are left out of the final ranking,
+ * 3 = the full starting money and ranked like everyone (the behaviour before 2026-12-10).
+ */
+export const LATE_MONEY = { lowest: 0, average: 1, unranked: 2, full: 3 } as const;
 
 const payload = z.object({ name: z.string(), hint: z.string().optional() });
 const configSchema = z.object({
@@ -42,6 +49,8 @@ const configSchema = z.object({
   pickSeconds: z.number().int().min(0).max(600).default(60),
   writeSeconds: z.number().int().min(0).max(600).default(0),
   turnSeconds: z.number().int().min(0).max(600).default(0),
+  /** Optional so games saved before it existed parse; they get the default. */
+  lateMoney: z.number().int().min(0).max(3).default(LATE_MONEY.lowest).optional(),
 });
 type Config = z.infer<typeof configSchema>;
 
@@ -97,6 +106,8 @@ export interface EchoState {
   answers: Record<PlayerId, Answer[]>;
   current: PlayerId;
   money: Record<PlayerId, number>;
+  /** Players who sat down after the first round, and the money they started with. */
+  lateStart?: Record<PlayerId, number>;
   pot: number;
   bonus: number;
   /** How many played answers found a match this round. */
@@ -128,6 +139,8 @@ export interface EchoView {
   hiddenCount: Record<PlayerId, number>;
   current: PlayerId;
   money: Record<PlayerId, number>;
+  lateStart: Record<PlayerId, number>;
+  lateMoney: number;
   pot: number;
   bonus: number;
   groups: number;
@@ -148,13 +161,36 @@ const pay = (state: EchoState, p: PlayerId, amount: number) => {
   state.pot += amount;
 };
 
+const lateMoneyOf = (state: EchoState) => state.config.lateMoney ?? LATE_MONEY.lowest;
+
+/** Money for someone sitting down now, judged against those who played the last round. */
+function lateMoney(state: EchoState, table: PlayerId[]): number {
+  const held = table.map((p) => state.money[p]).filter((m): m is number => m !== undefined);
+  if (held.length === 0) return START_MONEY;
+  switch (lateMoneyOf(state)) {
+    case LATE_MONEY.lowest:
+      return Math.min(...held);
+    case LATE_MONEY.average:
+      return Math.floor(held.reduce((sum, m) => sum + m, 0) / held.length / 10) * 10;
+    default:
+      return START_MONEY;
+  }
+}
+
+/** Who can win: everyone with money, minus late joiners when they play unranked. */
+const ranked = (state: EchoState) =>
+  Object.keys(state.money).filter(
+    (p) => lateMoneyOf(state) !== LATE_MONEY.unranked || state.lateStart?.[p] === undefined,
+  );
+
 function finish(state: EchoState, why: EchoState["endedBecause"]): GameResult<EchoState> {
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = why;
   state.deadlineAt = null;
-  const best = Math.max(...Object.values(state.money));
-  state.winners = why === "rounds" ? Object.keys(state.money).filter((p) => state.money[p] === best) : [];
+  const field = ranked(state);
+  const best = Math.max(...field.map((p) => state.money[p] ?? 0));
+  state.winners = why === "rounds" ? field.filter((p) => state.money[p] === best) : [];
   const scores: ScoreAward[] = state.winners.map((p) => ({
     playerId: p,
     points: POINTS_WIN,
@@ -178,8 +214,14 @@ function startRound(state: EchoState, category: EchoState["category"], ctx: Game
   state.round += 1;
   state.category = category;
   state.setter = state.pick.picker;
+  const table = state.players;
   state.players = [...ctx.players];
-  for (const p of state.players) state.money[p] ??= START_MONEY;
+  state.lateStart ??= {};
+  for (const p of state.players) {
+    if (state.money[p] !== undefined) continue;
+    state.money[p] = state.round > 1 ? lateMoney(state, table) : START_MONEY;
+    if (state.round > 1) state.lateStart[p] = state.money[p];
+  }
   state.answers = {};
   state.bonus = bonusOf(state.round);
   state.groups = 0;
@@ -291,13 +333,21 @@ export const echoGame = defineGame<EchoState, Action, EchoView, Config>({
     minPlayers: 3,
     maxPlayers: 8,
     rulesSummary: `每轮先由出题人选一个类别（比如「水果」），所有人各自写 ${ANSWERS} 个不重复的答案，互相看不到。然后从出题人的下家开始轮流行动，二选一：亮出一个自己的答案——别人写了一样的也必须亮出来，你拿走奖池里所有的钱（奖池再补 ${POT_START}）；没人和你一样，你往奖池交 ${COST_MISS}；答案不符合题目，交 ${COST_INVALID}。或者押注——交 ${COST_BET}，押这一轮结束时一共会撞出几组（每个数字最多 ${BETS_PER_NUMBER} 注，每人每轮最多 ${BETS_PER_PLAYER} 注）。意思一样但写法不同的答案，持有者可以自己点「我这个也算」，房主可以否决。有人把 ${ANSWERS} 个答案全部亮完，这一轮结束：押中的人平分奖池加本轮奖金，没人押中就滚到下一轮。每人开局 ${START_MONEY}。`,
-    scoringSummary: `打完所有轮后，钱最多的玩家 +${POINTS_WIN} 分（并列都得）。`,
+    scoringSummary: `打完所有轮后，钱最多的玩家 +${POINTS_WIN} 分（并列都得）。中途坐下的人默认和当时钱最少的人一样多，见设置。`,
     contentType: "category",
     options: [
       { key: "rounds", label: "轮数", min: 1, max: 10, default: 3 },
       secondsOption("writeSeconds", "写答案限时", 0),
       secondsOption("turnSeconds", "每步时限", 0),
       pickSecondsOption,
+      {
+        key: "lateMoney",
+        label: "中途加入的本钱",
+        min: 0,
+        max: 3,
+        default: LATE_MONEY.lowest,
+        hint: `0 = 和当时钱最少的人一样；1 = 当时的平均数；2 = 照样 ${START_MONEY}，但不参与最后排名；3 = 照样 ${START_MONEY}，正常排名`,
+      },
     ],
   },
   configSchema,
@@ -480,6 +530,8 @@ export const echoGame = defineGame<EchoState, Action, EchoView, Config>({
       hiddenCount: Object.fromEntries(writers(state).map((p) => [p, hidden(state, p).length])),
       current: state.current,
       money: state.money,
+      lateStart: state.lateStart ?? {},
+      lateMoney: lateMoneyOf(state),
       pot: state.pot,
       bonus: state.bonus,
       groups: state.groups,
