@@ -12,6 +12,17 @@ export const COLUMNS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export const heightOf = (column: number) => 13 - 2 * Math.abs(7 - column);
 export const CLIMBERS = 3;
 export const COLUMNS_TO_WIN = 3;
+/**
+ * Six players can split the eleven columns 2/2/2/2/2/1, after which nobody can reach three and
+ * every roll busts. Default: six players play to two columns (room setting `sixColumns`).
+ */
+export const SIX_PLAYER_COLUMNS = 2;
+/**
+ * Once every column is claimed the game ends: "most" = whoever holds the most columns wins
+ * (ties all win), "none" = nobody wins. Only reachable with six players playing to three.
+ */
+export const FULL_BOARD_RULE: FullBoardRule = "most";
+export type FullBoardRule = "most" | "none";
 const POINTS_WIN = 3;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 6;
@@ -19,6 +30,8 @@ const MAX_PLAYERS = 6;
 const configSchema = z.object({
   games: z.number().int().min(1).max(5).default(1),
   turnSeconds: z.number().int().min(0).max(600).default(0),
+  /** Columns to win when six play. Optional so games saved before it existed keep three. */
+  sixColumns: z.number().int().min(2).max(3).default(SIX_PLAYER_COLUMNS).optional(),
 });
 type Config = z.infer<typeof configSchema>;
 
@@ -52,10 +65,28 @@ export interface ClimbState {
   /** What happened last, for the table to read out. */
   last: { by: PlayerId; kind: "bust" | "stop" | "roll" | "move"; dice?: number[]; columns?: number[] } | null;
   winners: PlayerId[];
+  /** Why the last game ended: someone reached the target, or every column was taken. */
+  endedBy?: "columns" | "fullBoard" | null;
   deadlineAt: number | null;
 }
 
-export type ClimbView = Omit<ClimbState, "config"> & { totalGames: number; heights: Record<number, number> };
+export type ClimbView = Omit<ClimbState, "config"> & {
+  totalGames: number;
+  heights: Record<number, number>;
+  columnsToWin: number;
+};
+
+/** Three columns win, except with six players, who play to the `sixColumns` setting. */
+export const columnsToWin = (state: Pick<ClimbState, "config" | "players">) =>
+  state.players.length >= 6 ? (state.config.sixColumns ?? COLUMNS_TO_WIN) : COLUMNS_TO_WIN;
+
+/** Who wins when every column has been claimed and nobody reached the target. */
+export function fullBoardWinners(state: ClimbState, rule: FullBoardRule = FULL_BOARD_RULE): PlayerId[] {
+  if (rule === "none") return [];
+  const held = (p: PlayerId) => Object.values(state.claimed).filter((q) => q === p).length;
+  const most = Math.max(...state.players.map(held));
+  return state.players.filter((p) => held(p) === most);
+}
 
 const usable = (state: ClimbState, climbers: Record<number, number>, column: number) => {
   if (state.claimed[column] !== undefined) return false;
@@ -108,6 +139,7 @@ function deal(state: ClimbState, ctx: GameContext) {
   state.saved = Object.fromEntries(state.players.map((p) => [p, {}]));
   state.claimed = {};
   state.winners = [];
+  state.endedBy = null;
   state.last = null;
   state.step += 1;
   startTurn(state, state.players[(state.game - 1) % state.players.length] as PlayerId, ctx);
@@ -161,19 +193,35 @@ function stop(state: ClimbState, ctx: GameContext): GameResult<ClimbState> {
   state.last = { by: me, kind: "stop", columns: topped };
   state.step += 1;
   const count = Object.values(state.claimed).filter((p) => p === me).length;
-  if (count >= COLUMNS_TO_WIN) {
-    state.phase = "gameOver";
-    state.climbers = {};
-    state.dice = null;
-    state.deadlineAt = null;
-    state.winners = [me];
-    const scores: ScoreAward[] = [
-      { playerId: me, points: POINTS_WIN, reason: "先登顶三列", key: `g${state.game}:win:${me}` },
-    ];
-    return { ok: true, state, scores };
+  const target = columnsToWin(state);
+  if (count >= target) return gameOver(state, [me], "columns", `先登顶 ${target} 列`);
+  // Nothing is left to climb: without this every later roll would bust and the game never end.
+  if (Object.keys(state.claimed).length === COLUMNS.length) {
+    return gameOver(state, fullBoardWinners(state), "fullBoard", "列被占完时拿下的最多");
   }
   startTurn(state, nextPlayer(state), ctx);
   return { ok: true, state };
+}
+
+function gameOver(
+  state: ClimbState,
+  winners: PlayerId[],
+  endedBy: "columns" | "fullBoard",
+  reason: string,
+): GameResult<ClimbState> {
+  state.phase = "gameOver";
+  state.climbers = {};
+  state.dice = null;
+  state.deadlineAt = null;
+  state.winners = winners;
+  state.endedBy = endedBy;
+  const scores: ScoreAward[] = winners.map((p) => ({
+    playerId: p,
+    points: POINTS_WIN,
+    reason,
+    key: `g${state.game}:win:${p}`,
+  }));
+  return { ok: true, state, scores };
 }
 
 const countOk = (n: number) => n >= MIN_PLAYERS && n <= MAX_PLAYERS;
@@ -186,9 +234,20 @@ export const climbGame = defineGame<ClimbState, Action, ClimbView, Config>({
     description: "掷四颗骰子，两两相加，往上爬。见好就收能保住进度；再掷一次，可能更高，也可能这回合白爬。",
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
-    rulesSummary: `棋盘有 2–12 共十一列，越靠中间越长（7 那列 13 步，2 和 12 只有 3 步）。轮到你时掷四颗骰子，自己分成两对，两对的和就是可以前进的两列。每回合最多同时爬 ${CLIMBERS} 列。每次前进之后选一样：停下，把这回合的进度存下来；或者再掷。如果掷出来的骰子怎么分都走不了，这回合爬的全部作废。谁停下时到了某一列的顶，这一列就归谁，别人不能再走。先拿下 ${COLUMNS_TO_WIN} 列的人赢。`,
-    scoringSummary: `先拿下 ${COLUMNS_TO_WIN} 列的玩家 +${POINTS_WIN} 分。`,
-    options: [{ key: "games", label: "局数", min: 1, max: 5, default: 1 }, secondsOption("turnSeconds", "每步时限", 0)],
+    rulesSummary: `棋盘有 2–12 共十一列，越靠中间越长（7 那列 13 步，2 和 12 只有 3 步）。轮到你时掷四颗骰子，自己分成两对，两对的和就是可以前进的两列。每回合最多同时爬 ${CLIMBERS} 列。每次前进之后选一样：停下，把这回合的进度存下来；或者再掷。如果掷出来的骰子怎么分都走不了，这回合爬的全部作废。谁停下时到了某一列的顶，这一列就归谁，别人不能再走。先拿下 ${COLUMNS_TO_WIN} 列的人赢（6 人局默认 ${SIX_PLAYER_COLUMNS} 列，见设置）。如果所有列都被占完还没人拿够，拿下最多的人赢（并列都算）。`,
+    scoringSummary: `每局赢家 +${POINTS_WIN} 分（列被占完时并列都得）。`,
+    options: [
+      { key: "games", label: "局数", min: 1, max: 5, default: 1 },
+      secondsOption("turnSeconds", "每步时限", 0),
+      {
+        key: "sixColumns",
+        label: "6 人局获胜列数",
+        min: 2,
+        max: 3,
+        default: SIX_PLAYER_COLUMNS,
+        hint: "只在 6 人时生效。3 = 和人少时一样，但列可能被占完还没人拿够 3 列，这时拿得最多的人并列获胜",
+      },
+    ],
   },
   configSchema,
   actionSchema,
@@ -263,13 +322,18 @@ export const climbGame = defineGame<ClimbState, Action, ClimbView, Config>({
 
   view(state) {
     const { config, ...rest } = state;
-    return { ...rest, totalGames: config.games, heights: Object.fromEntries(COLUMNS.map((c) => [c, heightOf(c)])) };
+    return {
+      ...rest,
+      totalGames: config.games,
+      heights: Object.fromEntries(COLUMNS.map((c) => [c, heightOf(c)])),
+      columnsToWin: columnsToWin(state),
+    };
   },
 
   publicSummary(state) {
     const held = state.players
       .map((p) => `${p} ${Object.values(state.claimed).filter((q) => q === p).length} 列`)
       .join("，");
-    return `贪心登顶 第 ${state.game} 局，阶段：${state.phase}，轮到 ${state.current}；已拿下：${held}`;
+    return `贪心登顶 第 ${state.game} 局（拿下 ${columnsToWin(state)} 列获胜），阶段：${state.phase}，轮到 ${state.current}；已拿下：${held}`;
   },
 });
