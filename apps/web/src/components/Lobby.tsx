@@ -1,5 +1,5 @@
 import { type Ack, type Command, GAME_CATEGORIES, type GameMeta, type RoomView } from "@apr/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PartyCard, RecapView } from "./Party.tsx";
 import { AdjustmentCard, ManualAdjust } from "./Settlement.tsx";
 
@@ -10,9 +10,28 @@ interface Props {
 
 export function Lobby({ view, command }: Props) {
   const { me, members, lastSegment, suggestion } = view;
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"main" | "direct" | null>(null);
   const name = (id: string) => members.find((m) => m.id === id)?.nickname ?? "?";
   const inviteUrl = view.inviteToken ? `${location.origin}/join/${view.inviteToken}` : null;
+  // A second link through the direct entry, for friends the CDN routes badly (not shown when already on it).
+  const directUrl =
+    view.inviteToken && view.directOrigin && view.directOrigin !== location.origin
+      ? `${view.directOrigin}/join/${view.inviteToken}`
+      : null;
+  const expiresAt = view.inviteExpiresAt ?? null;
+  const expired = expiresAt !== null && expiresAt <= Date.now();
+  // Re-render when the link expires so the lobby does not keep offering a dead link.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (expiresAt === null || expired) return;
+    const timer = setTimeout(() => setTick((n) => n + 1), Math.min(expiresAt - Date.now() + 500, 2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  }, [expiresAt, expired]);
+  const copy = async (url: string, which: "main" | "direct") => {
+    await navigator.clipboard.writeText(url);
+    setCopied(which);
+    setTimeout(() => setCopied(null), 2000);
+  };
   const suggested = suggestion ? view.games.find((g) => g.id === suggestion.gameId) : undefined;
   const [recap, setRecap] = useState<string | null>(null);
 
@@ -93,23 +112,28 @@ export function Lobby({ view, command }: Props) {
           <div>
             <strong>邀请朋友</strong>
             <p className="muted">把链接发给朋友，对方填写昵称即可加入。拿到链接的人都能加入，请只发给朋友。</p>
+            {expired ? (
+              <p className="error">链接已过期，新朋友进不来了。点「更换链接」生成一个新的。</p>
+            ) : expiresAt !== null ? (
+              <p className="muted">链接有效至 {formatExpiry(expiresAt)}；过期后已加入的人不受影响。</p>
+            ) : null}
+            {directUrl && !expired && <p className="muted">国内的朋友用「国内直连」链接，延迟更低。</p>}
           </div>
           <div className="host-row">
-            <button
-              type="button"
-              onClick={async () => {
-                await navigator.clipboard.writeText(inviteUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              }}
-            >
-              {copied ? "已复制 ✓" : "复制邀请链接"}
+            <button type="button" disabled={expired} onClick={() => copy(inviteUrl, "main")}>
+              {copied === "main" ? "已复制 ✓" : "复制邀请链接"}
             </button>
+            {directUrl && (
+              <button type="button" disabled={expired} onClick={() => copy(directUrl, "direct")}>
+                {copied === "direct" ? "已复制 ✓" : "复制国内直连链接"}
+              </button>
+            )}
             <button
               type="button"
-              title="旧链接立即失效；已在房间里的人不受影响"
+              title="旧链接立即失效，新链接重新计算有效期；已在房间里的人不受影响"
               onClick={() =>
-                confirm("更换后旧邀请链接将失效（已加入的人不受影响）。继续？") && command({ type: "rotateInvite" })
+                (expired || confirm("更换后旧邀请链接将失效（已加入的人不受影响）。继续？")) &&
+                command({ type: "rotateInvite" })
               }
             >
               更换链接
@@ -290,4 +314,13 @@ function GameDetail(props: { game: GameMeta; view: RoomView; command: Props["com
       )}
     </div>
   );
+}
+
+function formatExpiry(ms: number): string {
+  return new Date(ms).toLocaleString("zh-CN", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }

@@ -62,7 +62,14 @@ export async function startApp(config: Config, overrides: AppOverrides = {}): Pr
   // Same model service, separate role: the referee gets game secrets, the host agent never does.
   const gameAi = new GameAiService(judgeModel, db, config.ai, config.ai.mock ? "模拟" : config.ai.judgeModel);
 
-  const manager = new RoomManager({ db, content, agent, gameAi, gameNotes: loadGameNotes(config.contentDir) });
+  const manager = new RoomManager({
+    db,
+    content,
+    agent,
+    gameAi,
+    gameNotes: loadGameNotes(config.contentDir),
+    invites: { ttlHours: config.inviteTtlHours, directOrigin: config.directOrigin },
+  });
 
   const server = new Server({
     transport: new WebSocketTransport(),

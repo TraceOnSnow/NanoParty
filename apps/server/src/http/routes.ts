@@ -6,11 +6,13 @@ import type { AgentService } from "../agent/AgentService.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/client.ts";
 import { partySessions, players, rooms } from "../db/schema.ts";
+import { INVITE_EXPIRED_ERROR, INVITE_INVALID_ERROR, inviteExpired, inviteExpiry } from "../rooms/invites.ts";
 import type { RoomManager } from "../rooms/RoomManager.ts";
 import { buildRecap, listParties } from "../rooms/recap.ts";
 import { describeError } from "../util/errors.ts";
 import { RateLimiter } from "../util/rateLimit.ts";
 import { newId, randomToken, safeEqual, sha256 } from "../util/tokens.ts";
+import { GATE_COOKIE, gateCookie, gatePage, issueGate, readCookie, verifyGate } from "./gate.ts";
 
 export const MAX_ROOM_MEMBERS = 8;
 
@@ -37,6 +39,21 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
     return true;
   };
 
+  /** The room behind an invite token, and whether the link has expired. */
+  const findInvite = async (token: string) => {
+    const [room] = await db.select().from(rooms).where(eq(rooms.inviteToken, token));
+    return room ? { room, expired: inviteExpired(room.inviteExpiresAt, Date.now()) } : null;
+  };
+
+  // Direct entry (see gate.ts): the pass is only handed out and checked for that address.
+  const directHost = config.directOrigin ? new URL(config.directOrigin).hostname : null;
+  // The Host header, not req.hostname: behind a trusted proxy req.hostname follows X-Forwarded-Host,
+  // which the client can set.
+  const hostOf = (req: Request) => (req.headers.host ?? "").replace(/:\d+$/, "").toLowerCase();
+  const isDirect = (req: Request) => directHost !== null && hostOf(req) === directHost;
+  const hasGate = (req: Request) =>
+    verifyGate(config.adminPassword, readCookie(req.headers.cookie, GATE_COOKIE), Date.now());
+
   api.get("/health", async (_req, res) => {
     try {
       await db.execute(sql`select 1`);
@@ -58,9 +75,13 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
     const playerId = newId("p");
     const sessionToken = randomToken();
     await db.transaction(async (tx) => {
-      await tx
-        .insert(rooms)
-        .values({ id: roomId, name: body.data.roomName, inviteToken: randomToken(), hostPlayerId: playerId });
+      await tx.insert(rooms).values({
+        id: roomId,
+        name: body.data.roomName,
+        inviteToken: randomToken(),
+        inviteExpiresAt: inviteExpiry(Date.now(), config.inviteTtlHours),
+        hostPlayerId: playerId,
+      });
       await tx
         .insert(players)
         .values({ id: playerId, roomId, nickname: body.data.nickname, sessionTokenHash: sha256(sessionToken) });
@@ -73,9 +94,10 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
   /** Lets the join page show the room name. Reveals nothing else. */
   api.get("/invites/:token", async (req, res) => {
     if (limited(joinLimiter, req, res)) return;
-    const [room] = await db.select({ name: rooms.name }).from(rooms).where(eq(rooms.inviteToken, req.params.token));
-    if (!room) return res.status(404).json({ error: "邀请链接无效或已失效" });
-    res.json({ roomName: room.name } satisfies InviteInfo);
+    const found = await findInvite(req.params.token);
+    if (!found) return res.status(404).json({ error: INVITE_INVALID_ERROR });
+    if (found.expired) return res.status(410).json({ error: INVITE_EXPIRED_ERROR });
+    res.json({ roomName: found.room.name } satisfies InviteInfo);
   });
 
   /** Joins with an invite token + nickname. Issues an independent player session token. */
@@ -83,8 +105,10 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
     if (limited(joinLimiter, req, res)) return;
     const body = joinRoomRequest.safeParse(req.body);
     if (!body.success) return res.status(400).json({ error: "请填写昵称" });
-    const [room] = await db.select().from(rooms).where(eq(rooms.inviteToken, body.data.inviteToken));
-    if (!room) return res.status(404).json({ error: "邀请链接无效或已失效" });
+    const found = await findInvite(body.data.inviteToken);
+    if (!found) return res.status(404).json({ error: INVITE_INVALID_ERROR });
+    if (found.expired) return res.status(410).json({ error: INVITE_EXPIRED_ERROR });
+    const { room } = found;
 
     const playerId = newId("p");
     const sessionToken = randomToken();
@@ -158,8 +182,48 @@ export function mountRoutes(app: express.Application, { config, db, agent, manag
 
   if (config.testMode) mountTestRoutes(api, { db, manager });
 
+  /** For the reverse proxy in front of the direct entry: 204 with a valid pass, 401 without. */
+  api.get("/gate/check", (req, res) => {
+    res.status(hasGate(req) ? 204 : 401).end();
+  });
+
   api.use((_req, res) => res.status(404).json({ error: "not found" }));
   app.use("/api", api);
+
+  // An invite link opened on the direct entry hands out the pass, then shows the normal join page.
+  app.get("/join/:token", async (req, res, next) => {
+    if (!isDirect(req)) return next();
+    if (limited(joinLimiter, req, res)) return;
+    const found = await findInvite(req.params.token);
+    if (found && !found.expired) {
+      res.setHeader("Set-Cookie", gateCookie(issueGate(config.adminPassword, Date.now())));
+      return next();
+    }
+    if (hasGate(req)) return next();
+    res
+      .status(found ? 410 : 404)
+      .type("html")
+      .send(gatePage("无法进入", found ? INVITE_EXPIRED_ERROR : INVITE_INVALID_ERROR));
+  });
+
+  // The instance admin can get a pass with the admin password (to create rooms there).
+  app.get("/gate", (_req, res) => {
+    res.type("html").send(gatePage("NanoParty 直连入口", "请用邀请链接进入；管理员可在此输入密码。", "form"));
+  });
+  app.post("/gate", express.urlencoded({ extended: false, limit: "4kb" }), (req, res) => {
+    if (adminLimiter.take(req.ip ?? "unknown") === false) {
+      return res.status(429).type("html").send(gatePage("请稍后再试", "尝试次数过多。"));
+    }
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (!safeEqual(password, config.adminPassword)) {
+      return res
+        .status(403)
+        .type("html")
+        .send(gatePage("NanoParty 直连入口", "请用邀请链接进入；管理员可在此输入密码。", "form", "密码不正确"));
+    }
+    res.setHeader("Set-Cookie", gateCookie(issueGate(config.adminPassword, Date.now())));
+    res.redirect(303, "/");
+  });
 
   // Production: serve the built web app from the same origin (no CORS, one container).
   if (existsSync(config.webDist)) {
