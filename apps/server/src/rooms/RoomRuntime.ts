@@ -59,6 +59,7 @@ import {
   scoreEvents,
   segments,
 } from "../db/schema.ts";
+import { describeError } from "../util/errors.ts";
 import { RateLimiter } from "../util/rateLimit.ts";
 import { newId, randomToken, sha256 } from "../util/tokens.ts";
 import { computeResult, type LiveInteraction, respondersOf, summarize, toView, validateResponse } from "./canvas.ts";
@@ -143,6 +144,10 @@ export class RoomRuntime implements AgentRoomPort {
   private readonly connections = new Map<number, { playerId: PlayerId; send: Send; close?: () => void }>();
   private nextConnId = 1;
   private readonly members = new Map<PlayerId, { id: PlayerId; nickname: string; avatar: string | null }>();
+  /** Removed in this process; a token lookup that was already in flight must not bring them back. */
+  private readonly removedIds = new Set<PlayerId>();
+  /** Ended parties whose AI summary is being written right now. */
+  private readonly summarizing = new Set<string>();
   private readonly scores = new Map<PlayerId, number>();
   private chat: ChatMessageView[] = [];
   private segment: LiveSegment | null = null;
@@ -352,9 +357,7 @@ export class RoomRuntime implements AgentRoomPort {
         actor,
         data,
       })
-      .catch((err) =>
-        console.error(`[room ${this.roomId}] event log failed:`, err instanceof Error ? err.message : err),
-      );
+      .catch((err) => console.error(`[room ${this.roomId}] event log failed:`, describeError(err)));
   }
 
   dispose() {
@@ -377,7 +380,7 @@ export class RoomRuntime implements AgentRoomPort {
           isNull(players.removedAt),
         ),
       );
-    if (!player) return null;
+    if (!player || this.removedIds.has(player.id)) return null;
     if (!this.members.has(player.id)) {
       this.members.set(player.id, { id: player.id, nickname: player.nickname, avatar: player.avatar ?? null });
     }
@@ -386,6 +389,11 @@ export class RoomRuntime implements AgentRoomPort {
 
   /** Registers a live connection and sends it the full snapshot. Returns the disconnect function. */
   connect(playerId: PlayerId, send: Send, close?: () => void): () => void {
+    // The member may have been removed between authentication and this call.
+    if (!this.members.has(playerId)) {
+      close?.();
+      return () => {};
+    }
     const connId = this.nextConnId++;
     this.connections.set(connId, { playerId, send, close });
     send(MSG.chatHistory, this.chat.slice(-CHAT_HISTORY_SENT));
@@ -406,6 +414,7 @@ export class RoomRuntime implements AgentRoomPort {
   async handleChat(playerId: PlayerId, text: string, askAi = false): Promise<Ack> {
     const member = this.members.get(playerId);
     if (!member) return { ok: false, error: "未加入房间" };
+    if (hasNul(text)) return { ok: false, error: "消息无效" };
     if (!this.chatLimiter.take(playerId)) return { ok: false, error: "发送太快了，请稍等" };
     await this.appendChat({ kind: "player", playerId }, text);
     // Plain chat is stored but never calls the model; only an explicit mention does.
@@ -452,11 +461,13 @@ export class RoomRuntime implements AgentRoomPort {
 
   /** Entry point for every formal operation. Re-sending the same cmdId never executes twice. */
   handleCommand(playerId: PlayerId, envelope: CommandEnvelope): Promise<Ack> {
+    // Postgres cannot store NUL in text or jsonb; such a write would fail after memory changed.
+    if (hasNul(envelope.command)) return Promise.resolve({ ok: false, error: "无效的操作" });
     const key = `${playerId}:${envelope.cmdId}`;
     const cached = this.commandResults.get(key);
     if (cached) return cached;
     const result = this.exclusive(() => this.execute(playerId, envelope.command)).catch((err): Ack => {
-      console.error(`[room ${this.roomId}] command ${envelope.command.type} failed:`, err);
+      console.error(`[room ${this.roomId}] command ${envelope.command.type} failed:`, describeError(err));
       return { ok: false, error: "服务器内部错误，操作未生效" };
     });
     this.commandResults.set(key, result);
@@ -570,8 +581,9 @@ export class RoomRuntime implements AgentRoomPort {
       }
       case "setPrefs": {
         if (!isHost) return { ok: false, error: "只有房主可以确认派对偏好；你可以提交建议" };
-        this.prefs = { ...this.prefs, ...command.prefs };
-        await this.savePrefs();
+        const prefs = { ...this.prefs, ...command.prefs };
+        await this.savePrefs(prefs);
+        this.prefs = prefs;
         // Offers from now on follow the new preferences; what is already on screen stays.
         if (this.segment) this.segment.pool = this.arrangePool(this.segment.pool);
         this.logEvent("party.prefs", playerId, { hostMode: this.prefs.hostMode });
@@ -580,11 +592,12 @@ export class RoomRuntime implements AgentRoomPort {
       }
       case "suggestPrefs": {
         const rest = this.prefs.suggestions.filter((x) => x.playerId !== playerId);
-        this.prefs = {
+        const prefs = {
           ...this.prefs,
           suggestions: command.text ? [...rest, { playerId, text: command.text }].slice(-16) : rest,
         };
-        await this.savePrefs();
+        await this.savePrefs(prefs);
+        this.prefs = prefs;
         this.broadcast();
         return { ok: true };
       }
@@ -725,8 +738,10 @@ export class RoomRuntime implements AgentRoomPort {
         if (!live || live.id !== command.interactionId || live.status !== "open") {
           return { ok: false, error: "这个互动已经结束了" };
         }
-        const responders = respondersOf(live.spec, [...this.members.keys()]);
+        const responders = respondersOf(this.currentSpec(live.spec), [...this.members.keys()]);
         if (!responders.includes(playerId)) return { ok: false, error: "这个互动不需要你回应" };
+        // A confirmation carries a host action (starting a game); the host may have changed since it was asked.
+        if (live.spec.kind === "confirm" && !isHost) return { ok: false, error: "只有房主可以确认" };
         if (playerId in live.responses) return { ok: false, error: "你已经提交过了" };
         const checked = validateResponse(live.spec, command.value);
         if (!checked.ok) return { ok: false, error: checked.error };
@@ -759,6 +774,7 @@ export class RoomRuntime implements AgentRoomPort {
         if (!target) return { ok: false, error: "该成员不在房间里" };
         await this.deps.db.update(players).set({ removedAt: new Date() }).where(eq(players.id, target.id));
         this.members.delete(target.id);
+        this.removedIds.add(target.id);
         for (const [id, c] of this.connections) {
           if (c.playerId !== target.id) continue;
           this.connections.delete(id);
@@ -845,9 +861,7 @@ export class RoomRuntime implements AgentRoomPort {
     if (!task) return;
     this.judging = `${seg.id}:${task.id}`;
     this.runJudge(seg.id, task)
-      .catch((err) =>
-        console.error(`[room ${this.roomId}] referee step failed:`, err instanceof Error ? err.message : err),
-      )
+      .catch((err) => console.error(`[room ${this.roomId}] referee step failed:`, describeError(err)))
       .finally(() => {
         this.judging = null;
         this.exclusive(async () => this.pumpJudge()).catch(() => {});
@@ -956,7 +970,7 @@ export class RoomRuntime implements AgentRoomPort {
     })().catch((err) => {
       this.segmentNotice = null;
       this.broadcast();
-      console.error(`[room ${this.roomId}] adaptation failed:`, err instanceof Error ? err.message : err);
+      console.error(`[room ${this.roomId}] adaptation failed:`, describeError(err));
     });
     return { ok: true };
   }
@@ -1279,13 +1293,15 @@ export class RoomRuntime implements AgentRoomPort {
     return { ok: true, message: `已在左侧提出方案（${this.describeItems(items)}），等待房主确认；确认前不会生效。` };
   }
 
-  private async savePrefs() {
-    await this.deps.db.update(partySessions).set({ prefs: this.prefs }).where(eq(partySessions.id, this.sessionId));
-    // The room keeps the last confirmed preferences as the template for its next party.
-    await this.deps.db
-      .update(rooms)
-      .set({ prefs: { ...this.prefs, suggestions: [] } })
-      .where(eq(rooms.id, this.roomId));
+  private async savePrefs(prefs: PartyPrefs) {
+    await this.deps.db.transaction(async (tx) => {
+      await tx.update(partySessions).set({ prefs }).where(eq(partySessions.id, this.sessionId));
+      // The room keeps the last confirmed preferences as the template for its next party.
+      await tx
+        .update(rooms)
+        .set({ prefs: { ...prefs, suggestions: [] } })
+        .where(eq(rooms.id, this.roomId));
+    });
   }
 
   /** Makes another member the host. Used by the host (transfer) and by the instance admin (recovery). */
@@ -1358,7 +1374,25 @@ export class RoomRuntime implements AgentRoomPort {
   }
 
   /** Writes the AI recap text for an ended party in the background. Failure leaves the structured recap intact. */
+  /** A confirmation is always addressed to whoever is host now, not to the host when it was asked. */
+  private currentSpec(spec: InteractionSpec): InteractionSpec {
+    return spec.kind === "confirm" ? { ...spec, audience: [this.hostPlayerId] } : spec;
+  }
+
+  /** Never rejects: it runs detached, and one summary per party is in flight at a time. */
   private async generateSummary(sessionId: string) {
+    if (this.summarizing.has(sessionId)) return;
+    this.summarizing.add(sessionId);
+    try {
+      await this.writeSummary(sessionId);
+    } catch (err) {
+      console.error(`[room ${this.roomId}] summary failed:`, describeError(err));
+    } finally {
+      this.summarizing.delete(sessionId);
+    }
+  }
+
+  private async writeSummary(sessionId: string) {
     const { db } = this.deps;
     const [session] = await db.select().from(partySessions).where(eq(partySessions.id, sessionId));
     if (!session || session.roomId !== this.roomId || session.status !== "ended") return;
@@ -1483,7 +1517,7 @@ export class RoomRuntime implements AgentRoomPort {
     this.timer = setTimeout(
       () => {
         this.exclusive(() => this.onDeadline(seg.id)).catch((err) =>
-          console.error(`[room ${this.roomId}] timeout handling failed:`, err),
+          console.error(`[room ${this.roomId}] timeout handling failed:`, describeError(err)),
         );
       },
       Math.max(0, deadline - this.now()),
@@ -1563,7 +1597,7 @@ export class RoomRuntime implements AgentRoomPort {
       canvas: {
         current: this.canvasCurrent
           ? toView(
-              this.canvasCurrent,
+              { ...this.canvasCurrent, spec: this.currentSpec(this.canvasCurrent.spec) },
               playerId,
               [...this.members.keys()],
               this.canvasCurrent.spec.kind === "confirm"
@@ -1900,4 +1934,12 @@ export class RoomRuntime implements AgentRoomPort {
     this.aiStatus = status;
     this.broadcast();
   }
+}
+
+/** True when any string inside `value` contains a NUL character. */
+function hasNul(value: unknown): boolean {
+  if (typeof value === "string") return value.includes("\u0000");
+  if (Array.isArray(value)) return value.some(hasNul);
+  if (value && typeof value === "object") return Object.values(value).some(hasNul);
+  return false;
 }

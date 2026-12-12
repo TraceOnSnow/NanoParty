@@ -225,7 +225,7 @@ export const wagerGame = defineGame<WagerState, Action, WagerView, Config>({
         if (state.phase !== "bet") return { ok: false, error: "现在不是下注阶段" };
         if (!state.participants.includes(me)) return { ok: false, error: "你将从下一轮开始参与" };
         if (me in state.bets) return { ok: false, error: "你已经下注了" };
-        if (!(action.on in state.guesses)) return { ok: false, error: "只能押给交了估计的玩家" };
+        if (!Object.hasOwn(state.guesses, action.on)) return { ok: false, error: "只能押给交了估计的玩家" };
         state.bets[me] = action.on;
         return state.participants.every((p) => p in state.bets) ? settle(state) : { ok: true, state };
       }

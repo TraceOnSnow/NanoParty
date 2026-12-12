@@ -338,7 +338,8 @@ export const skullGame = defineGame<SkullState, Action, SkullView, Config>({
       bid: state.bid,
       passed: state.passed,
       flipped: state.flipped,
-      result: state.result,
+      // Everyone sees that a disc was lost; only its owner learns whether it was the skull.
+      result: state.result && viewer !== state.result.challenger ? { ...state.result, lostDisc: null } : state.result,
       wins: state.wins,
       winner: state.winner,
       deadlineAt: state.deadlineAt,

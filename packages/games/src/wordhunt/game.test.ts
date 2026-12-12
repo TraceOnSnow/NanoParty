@@ -35,7 +35,8 @@ describe("wordhunt", () => {
     expect(t.state.phase).toBe("ask");
     t.do(as("d"), { type: "guess", text: " 火锅 " });
     expect([t.state.phase, t.state.finder]).toEqual(["found", "d"]);
-    expect(t.view("d").accusers).toEqual(["b"]);
+    expect(t.view("b").accusers).toEqual(["b"]);
+    for (const p of ["a", "c", "d", "e"]) expect(t.view(p).accusers).toEqual([]);
     expect(t.rejects(as("d"), { type: "accuse", target: "c" })).toBe(true);
     t.do(as("b"), { type: "accuse", target: "c" });
     expect(t.state.winner).toBe("wolves");

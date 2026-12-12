@@ -13,6 +13,7 @@ import { gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.ts";
 import { aiCalls } from "../db/schema.ts";
+import { describeError } from "../util/errors.ts";
 import { RateLimiter } from "../util/rateLimit.ts";
 import { newId } from "../util/tokens.ts";
 import { type AgentModel, type AgentTool, defineTool } from "./model.ts";
@@ -183,7 +184,13 @@ export class AgentService {
     }
     if (st.pending.length >= MAX_PENDING) st.pending.shift();
     st.pending.push(trigger);
-    if (!st.running) void this.drain(room, st, this.model);
+    if (!st.running) {
+      // Detached: a failure (e.g. the database is briefly unreachable) must not become an unhandled rejection.
+      void this.drain(room, st, this.model).catch((err) => {
+        console.warn(`[agent] room=${room.roomId} queue failed: ${describeError(err)}`);
+        room.setAiStatus({ enabled: true, state: "unavailable", note: "AI 暂时不可用" });
+      });
+    }
     return true;
   }
 
@@ -239,9 +246,9 @@ export class AgentService {
 
   private async runOnce(room: AgentRoomPort, st: RoomAgentState, model: AgentModel, batch: AgentTrigger[]) {
     await this.acquire();
-    room.setAiStatus({ enabled: true, state: "thinking", ...this.mockFlag });
-    const context = room.agentContext();
     try {
+      room.setAiStatus({ enabled: true, state: "thinking", ...this.mockFlag });
+      const context = room.agentContext();
       const result = await model.run({
         system: systemPrompt(context.mode),
         prompt: buildPrompt(context, batch),
@@ -252,7 +259,7 @@ export class AgentService {
       for (const line of cleanReply(result.text)) await room.postChat("agent", line);
       room.setAiStatus({ enabled: true, state: "idle", ...this.mockFlag });
     } catch (err) {
-      console.warn(`[agent] room=${room.roomId} call failed: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[agent] room=${room.roomId} call failed: ${describeError(err)}`);
       await this.record(room.roomId, "error", 0, 0).catch(() => {});
       room.setAiStatus({ enabled: true, state: "unavailable", note: "AI 暂时不可用" });
       this.notice(room, st, "AI 主持暂时不可用，游戏不受影响。稍后可以再试。");

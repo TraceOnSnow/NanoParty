@@ -26,6 +26,17 @@ describe("mostlikely", () => {
     expect([t.points("a"), t.points("b"), t.points("c"), t.points("d")]).toEqual([1, 1, 0, 1]);
   });
 
+  it("does not reveal the partial votes of a skipped round", () => {
+    const t = new Table(game, makeCtx(["a", "b", "c"], prompts), { rounds: 3 });
+    t.do(as("a"), { type: "vote", target: "b" });
+    const skipped = game.skip?.apply(structuredClone(t.state), t.ctx);
+    if (!skipped?.ok) throw new Error("skip failed");
+    t.state = skipped.state;
+    expect(t.state.phase).toBe("pick");
+    expect(t.view("c").reveal ?? { votes: {}, top: [] }).toEqual({ votes: {}, top: [] });
+    expect(t.wire("c")).not.toContain('"a":"b"');
+  });
+
   it("binds actions to the step, lets the host reveal early, and finishes after the last round", () => {
     const t = new Table(game, makeCtx(["a", "b", "c"], prompts), { rounds: 2 });
     const stale = t.state.step;

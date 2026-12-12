@@ -8,6 +8,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaMessageParam, BetaToolResultBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
+import { toolErrorText } from "../util/errors.ts";
 
 export interface AgentTool<I = unknown> {
   name: string;
@@ -110,7 +111,7 @@ export class AnthropicAgentModel implements AgentModel {
           content = await tool.run(args);
         } catch (error) {
           isError = true;
-          content = `工具执行失败：${error instanceof Error ? error.message : "未知错误"}`;
+          content = `工具执行失败：${toolErrorText(error)}`;
         }
         results.push({ type: "tool_result", tool_use_id: call.id, content, ...(isError ? { is_error: true } : {}) });
       }
