@@ -165,6 +165,7 @@ export class Table {
             status: "active",
             view: seg.module.view(seg.state, viewer),
             skip: null,
+            canStopWaiting: false,
             rawScores: Object.entries(raw).map(([playerId, points]) => ({ playerId, points })),
             contentId: null,
             notice: null,

@@ -174,6 +174,12 @@ export interface GameModule<S = unknown, A = unknown, V = unknown, C = unknown> 
   deadline?(state: S): number | null;
   /** Called by the runtime when the deadline passes. */
   onTimeout?(state: S, ctx: GameContext): GameResult<S>;
+  /**
+   * True while the game waits on players and `onTimeout` knows how to move on without them. When
+   * no timer is running (time limit 0, or a phase that is never timed) the host may stop waiting,
+   * which applies `onTimeout` as if the time had run out.
+   */
+  waiting?(state: S): boolean;
   /** Called when a paused segment is resumed (e.g. after a server restart) to rebase timers. */
   onResume?(state: S, ctx: GameContext): S;
   /** What one player may see. MUST NOT contain other players' secrets or unrevealed answers. */

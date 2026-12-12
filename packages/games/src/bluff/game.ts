@@ -18,7 +18,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { groupVotes, norm, roundsOption, secondsOption, shuffle, timer } from "../util.ts";
+import { groupVotes, markEnd, norm, roundsOption, secondsOption, shownInFull, shuffle, timer } from "../util.ts";
 
 export const LIE_MAX = 30;
 export const POINTS_TRUTH = 2;
@@ -64,6 +64,8 @@ export interface BluffState {
   picks: Record<PlayerId, number>;
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface BluffView {
@@ -137,6 +139,7 @@ function settle(state: BluffState): GameResult<BluffState> {
 }
 
 function finishNoContent(state: BluffState): GameResult<BluffState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = "no-content";
@@ -158,6 +161,7 @@ const PICK = { schema: payload, contentType: "fact-blank", allowCustom: false };
 
 function advance(state: BluffState, ctx: GameContext): GameResult<BluffState> {
   const end = (why: BluffState["endedBecause"]): GameResult<BluffState> => {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.endedBecause = why;
@@ -293,7 +297,7 @@ export const bluffGame = defineGame<BluffState, Action, BluffView, Config>({
 
   view(state, viewer) {
     const selecting = state.phase === "select";
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     const pickers = groupVotes(state.picks);
     return {
       round: state.round,
@@ -322,8 +326,7 @@ export const bluffGame = defineGame<BluffState, Action, BluffView, Config>({
   publicSummary(state) {
     if (state.phase === "pick") return `真假难辨 第 ${state.round} 轮：出题人正在选题，尚未开始`;
     const base = `真假难辨 第 ${state.round} 轮，题目：「${state.fact.text}」，阶段：${state.phase}`;
-    if (state.phase === "reveal" || state.phase === "finished")
-      return `${base}，真答案「${state.fact.answer}」（已揭晓）`;
+    if (shownInFull(state)) return `${base}，真答案「${state.fact.answer}」（已揭晓）`;
     return `${base}（真答案、各人编的答案与选择未公开）`;
   },
 });

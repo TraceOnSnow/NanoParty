@@ -72,4 +72,13 @@ describe("skull", () => {
     t.do(host, { type: "next" });
     expect(t.finished).toBe(true);
   });
+  it("lets the host stop waiting for an absent player's opening disc", () => {
+    const t = table();
+    expect(game.waiting?.(t.state)).toBe(true);
+    t.do(as("a"), { type: "place", disc: "skull" });
+    t.do(as("b"), { type: "place", disc: "flower" }); // c is away
+    t.timeout();
+    expect([t.state.phase, t.state.stacks.c]).toEqual(["turns", ["flower"]]);
+    expect(t.state.stacks.a).toEqual(["skull"]);
+  });
 });

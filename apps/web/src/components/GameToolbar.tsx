@@ -10,7 +10,7 @@ const FEEDBACK: { kind: PlayFeedbackKind; label: string }[] = [
   { kind: "ui-flow", label: "界面 / 流程异常" },
 ];
 
-/** Platform controls shown under every game: vote to skip the current item, optional feedback. */
+/** Platform controls shown under every game: vote to skip, the host's "stop waiting", optional feedback. */
 export function GameToolbar({ segment, command }: { segment: SegmentView; command(c: Command): Promise<Ack> }) {
   const { skip, contentId } = segment;
   const [sent, setSent] = useState<string | null>(null);
@@ -28,6 +28,15 @@ export function GameToolbar({ segment, command }: { segment: SegmentView; comman
           onClick={() => command({ type: "voteSkip", segmentId: segment.id, key: skip.key })}
         >
           {skip.voted ? "已投票跳过" : "投票跳过本题"}（{skip.votes}/{skip.needed}）
+        </button>
+      )}
+      {segment.canStopWaiting && (
+        <button
+          type="button"
+          title="按这个游戏的超时规则替还没行动的人处理"
+          onClick={() => command({ type: "stopWaiting", segmentId: segment.id })}
+        >
+          不等了
         </button>
       )}
       {sent ? (

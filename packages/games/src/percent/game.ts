@@ -19,7 +19,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { roundsOption, secondsOption, timer } from "../util.ts";
+import { markEnd, roundsOption, secondsOption, shownInFull, timer } from "../util.ts";
 
 const POINTS_EXACT = 3;
 const POINTS_NEAR = 1;
@@ -62,6 +62,8 @@ export interface PercentState {
   guess: number | null;
   bets: Record<PlayerId, "higher" | "lower">;
   deadlineAt: number | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface PercentView {
@@ -143,6 +145,7 @@ function toGuess(state: PercentState, ctx: GameContext): GameResult<PercentState
 
 function advance(state: PercentState, ctx: GameContext): GameResult<PercentState> {
   if ((state.config.rounds > 0 && state.round >= state.config.rounds) || ctx.players.length < 3) {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.deadlineAt = null;
@@ -257,6 +260,7 @@ export const percentGame = defineGame<PercentState, Action, PercentView, Config>
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
       if (!c) {
+        markEnd(state);
         state.phase = "finished";
         state.step += 1;
         state.deadlineAt = null;
@@ -281,7 +285,7 @@ export const percentGame = defineGame<PercentState, Action, PercentView, Config>
   },
 
   view(state, viewer) {
-    const open = state.phase === "reveal" || state.phase === "finished";
+    const open = shownInFull(state);
     return {
       round: state.round,
       totalRounds: state.config.rounds,
@@ -305,7 +309,7 @@ export const percentGame = defineGame<PercentState, Action, PercentView, Config>
     if (state.phase === "pick") return `百分比竞猜 第 ${state.round} 轮：竞猜者正在选题`;
     const n = Object.keys(state.answers).length;
     const base = `百分比竞猜 第 ${state.round} 轮，题目「${state.prompt.text}」，阶段：${state.phase}，${n} 人已作答${state.guess !== null ? `，竞猜者猜 ${state.guess} 人答「是」` : ""}`;
-    return state.phase === "reveal" || state.phase === "finished"
+    return shownInFull(state)
       ? `${base}。实际 ${yesCount(state)}/${n} 人答「是」（个人回答不公开）`
       : `${base}（结果未公开）`;
   },

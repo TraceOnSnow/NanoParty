@@ -92,4 +92,19 @@ describe("spy", () => {
     caught.do(host, { type: "next" });
     expect(caught.finished).toBe(true);
   });
+  it("lets the host stop waiting for an absent player in an untimed vote or final accusation", () => {
+    const t = table({ talkSeconds: 0 });
+    expect(game.waiting?.(t.state)).toBe(false); // the host can end the talk with endTalk
+    t.do(as("a"), { type: "accuse", target: "b" });
+    expect(game.waiting?.(t.state)).toBe(true);
+    t.timeout(); // as when the talk time runs out during a vote: on to the final accusation
+    expect(t.state.phase).toBe("final");
+    expect(game.waiting?.(t.state)).toBe(true);
+    t.do(as("a"), { type: "final", target: "c" });
+    t.do(as("b"), { type: "final", target: "c" });
+    t.do(as("c"), { type: "final", target: "a" }); // d is away
+    t.timeout();
+    expect([t.state.phase, t.state.result?.winner]).toEqual(["roundOver", "team"]);
+    expect(game.waiting?.(t.state)).toBe(false);
+  });
 });

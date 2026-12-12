@@ -299,7 +299,14 @@ export const spyGame = defineGame<SpyState, Action, SpyView, Config>({
   atSafePoint: (state) => state.phase === "roundOver",
   deadline: (state) => (state.phase === "talk" || state.phase === "vote" ? state.deadlineAt : null),
   // Time is up: drop any open accusation and move to the final vote.
-  onTimeout: (state) => (state.phase === "talk" || state.phase === "vote" ? toFinal(state) : { ok: true, state }),
+  waiting: (state) => state.phase === "vote" || state.phase === "final",
+  onTimeout: (state) =>
+    state.phase === "talk" || state.phase === "vote"
+      ? toFinal(state)
+      : // Only reached when the host stops waiting: count the accusations made so far.
+        state.phase === "final"
+        ? countFinal(state)
+        : { ok: true, state },
   onResume(state, ctx) {
     if (state.phase === "talk" || state.phase === "vote") state.deadlineAt = timer(state.config.talkSeconds, ctx);
     return state;

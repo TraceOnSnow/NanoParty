@@ -19,7 +19,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { roundsOption, secondsOption, timer } from "../util.ts";
+import { markEnd, roundsOption, secondsOption, shownInFull, timer } from "../util.ts";
 import { splitTeams, type TeamId, teamOf } from "../words.ts";
 
 export const LIVES = 2;
@@ -65,6 +65,8 @@ export interface PollMineState {
   lives: Pair<number>;
   points: Pair<number>;
   deadlineAt: number | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface PollMineView {
@@ -146,6 +148,7 @@ function toHunt(state: PollMineState): GameResult<PollMineState> {
 
 function advance(state: PollMineState, ctx: GameContext): GameResult<PollMineState> {
   if (state.config.rounds > 0 && state.round >= state.config.rounds) {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.deadlineAt = null;
@@ -254,6 +257,7 @@ export const pollMineGame = defineGame<PollMineState, Action, PollMineView, Conf
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
       if (!c) {
+        markEnd(state);
         state.phase = "finished";
         state.step += 1;
         state.deadlineAt = null;
@@ -271,7 +275,7 @@ export const pollMineGame = defineGame<PollMineState, Action, PollMineView, Conf
   },
 
   view(state, viewer) {
-    const open = state.phase === "reveal" || state.phase === "finished";
+    const open = shownInFull(state);
     const picking = state.phase === "pick";
     return {
       round: state.round,

@@ -285,8 +285,20 @@ export const skullGame = defineGame<SkullState, Action, SkullView, Config>({
   atSafePoint: (state) => state.phase === "roundOver",
   deadline: (state) =>
     state.phase === "roundOver" || state.phase === "finished" || state.phase === "setup" ? null : state.deadlineAt,
+  waiting: (state) => ["setup", "turns", "bidding", "flipping"].includes(state.phase),
   onTimeout(state, ctx) {
     const me = state.current;
+    if (state.phase === "setup") {
+      // Only reached when the host stops waiting: an absent player opens with a flower if they have one.
+      for (const p of alive(state)) {
+        if ((state.stacks[p] ?? []).length > 0) continue;
+        (state.stacks[p] as Disc[]).push(canPlace(state, p, "flower") ? "flower" : "skull");
+      }
+      state.phase = "turns";
+      state.step += 1;
+      state.deadlineAt = timer(state.config.turnSeconds, ctx);
+      return { ok: true, state };
+    }
     if (state.phase === "turns") {
       // An absent player stops adding and bids the minimum.
       const value = 1;

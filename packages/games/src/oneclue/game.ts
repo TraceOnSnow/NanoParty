@@ -18,7 +18,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { norm, roundsOption, secondsOption, timer } from "../util.ts";
+import { markEnd, norm, roundsOption, secondsOption, shownInFull, timer } from "../util.ts";
 
 export const CLUE_WORD_MAX = 10;
 export const POINTS_TEAM_CORRECT = 1;
@@ -64,6 +64,8 @@ export interface OneClueState {
   correct: boolean | null;
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface OneClueView {
@@ -133,6 +135,7 @@ function settle(state: OneClueState, guess: string | null): GameResult<OneClueSt
 }
 
 function finishNoContent(state: OneClueState): GameResult<OneClueState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = "no-content";
@@ -168,6 +171,7 @@ const PICK = { schema: payload, contentType: "guess-word", allowCustom: true };
 
 function advance(state: OneClueState, ctx: GameContext): GameResult<OneClueState> {
   const end = (why: OneClueState["endedBecause"]): GameResult<OneClueState> => {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.endedBecause = why;
@@ -300,6 +304,8 @@ export const oneClueGame = defineGame<OneClueState, Action, OneClueView, Config>
       : state.phase === "clue" || state.phase === "guess"
         ? state.deadlineAt
         : null,
+  // The candidates are secret, so the host cannot choose in the picker's place; they may stop waiting instead.
+  waiting: (state) => state.phase === "pick",
   onTimeout(state, ctx) {
     if (state.phase === "pick") {
       const c = pickOnTimeout(state.pick, ctx);
@@ -319,7 +325,7 @@ export const oneClueGame = defineGame<OneClueState, Action, OneClueView, Config>
   },
 
   view(state, viewer) {
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     const isGuesser = viewer === state.guesser;
     const knowsWord = revealed || (!isGuesser && state.participants.includes(viewer));
     const cluesOpen = state.phase !== "clue";
@@ -351,7 +357,7 @@ export const oneClueGame = defineGame<OneClueState, Action, OneClueView, Config>
   publicSummary(state) {
     if (state.phase === "pick") return `不撞词 第 ${state.round} 轮：出题人正在选题，尚未开始`;
     const base = `不撞词 第 ${state.round} 轮，阶段：${state.phase}`;
-    if (state.phase === "reveal" || state.phase === "finished") {
+    if (shownInFull(state)) {
       return `${base}，目标词「${state.word.text}」，${state.correct ? "猜中" : "没猜中"}（已揭晓）`;
     }
     return `${base}（目标词与线索未公开，猜词者不能看到目标词）`;

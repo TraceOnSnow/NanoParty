@@ -18,7 +18,7 @@ import {
   pickView,
   rotatePicker,
 } from "../pick.ts";
-import { roundsOption, secondsOption, timer } from "../util.ts";
+import { markEnd, roundsOption, secondsOption, shownInFull, timer } from "../util.ts";
 
 export const POINTS_CLOSEST_GUESS = 2;
 export const POINTS_EXACT = 1;
@@ -56,6 +56,8 @@ export interface WagerState {
   closest: PlayerId[];
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface WagerView {
@@ -123,6 +125,7 @@ function beginBet(state: WagerState, ctx: GameContext): GameResult<WagerState> {
 }
 
 function finishNoContent(state: WagerState): GameResult<WagerState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = "no-content";
@@ -144,6 +147,7 @@ const PICK = { schema: payload, contentType: "numeric-fact", allowCustom: false 
 
 function advance(state: WagerState, ctx: GameContext): GameResult<WagerState> {
   const end = (why: WagerState["endedBecause"]): GameResult<WagerState> => {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.endedBecause = why;
@@ -275,7 +279,7 @@ export const wagerGame = defineGame<WagerState, Action, WagerView, Config>({
 
   view(state, viewer) {
     const guessing = state.phase === "guess";
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     return {
       round: state.round,
       totalRounds: state.config.rounds,
@@ -302,8 +306,7 @@ export const wagerGame = defineGame<WagerState, Action, WagerView, Config>({
   publicSummary(state) {
     if (state.phase === "pick") return `估数下注 第 ${state.round} 轮：出题人正在选题，尚未开始`;
     const base = `估数下注 第 ${state.round} 轮，题目：「${state.question.text}」，阶段：${state.phase}`;
-    if (state.phase === "reveal" || state.phase === "finished")
-      return `${base}，答案 ${state.question.answer}${state.question.unit}（已揭晓）`;
+    if (shownInFull(state)) return `${base}，答案 ${state.question.answer}${state.question.unit}（已揭晓）`;
     return `${base}（答案${state.phase === "guess" ? "与各人估计" : "与各人下注"}未公开）`;
   },
 });

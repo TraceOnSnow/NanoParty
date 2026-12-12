@@ -173,6 +173,12 @@ function play(state: CrewState, p: PlayerId, card: Card, ctx: GameContext): Game
   }
   state.trick = [];
   if (state.tasks.every((t) => t.done)) return endMission(state, "success");
+  // With three players one hand holds a 14th card that no full trick can include: once any hand
+  // is empty, the tasks still open can no longer be won.
+  if (state.players.some((q) => (state.hands[q] ?? []).length === 0)) {
+    state.failedTask = state.tasks.find((t) => !t.done)?.card ?? null;
+    return endMission(state, "failure");
+  }
   state.current = winner;
   state.deadlineAt = timer(state.config.turnSeconds, ctx);
   return { ok: true, state };
@@ -293,7 +299,10 @@ export const crewGame = defineGame<CrewState, Action, CrewView, Config>({
       const free = state.tasks.find((t) => t.owner === null);
       return free ? takeTask(state, state.current, free.card, ctx) : { ok: true, state };
     }
-    if (state.phase === "play") return play(state, state.current, legalCards(state, state.current)[0] as Card, ctx);
+    if (state.phase === "play") {
+      const card = legalCards(state, state.current)[0];
+      return card ? play(state, state.current, card, ctx) : { ok: true, state };
+    }
     return { ok: true, state };
   },
   onResume(state, ctx) {

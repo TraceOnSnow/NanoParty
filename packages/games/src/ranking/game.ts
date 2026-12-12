@@ -17,7 +17,7 @@ import {
   pickSecondsOption,
   pickView,
 } from "../pick.ts";
-import { roundsOption, secondsOption, shuffle, timer } from "../util.ts";
+import { markEnd, roundsOption, secondsOption, shownInFull, shuffle, timer } from "../util.ts";
 
 export const ANSWER_MAX = 40;
 export const POINTS_PERFECT = 3;
@@ -63,6 +63,8 @@ export interface RankingState {
   slips: number | null;
   deadlineAt: number | null;
   endedBecause: "rounds" | "no-content" | null;
+  /** The game ended on a round that was never revealed (see `markEnd`). */
+  unsettled?: boolean;
 }
 
 export interface RankingView {
@@ -138,6 +140,7 @@ function beginOrder(state: RankingState, ctx: GameContext): GameResult<RankingSt
 }
 
 function finishNoContent(state: RankingState): GameResult<RankingState> {
+  markEnd(state);
   state.phase = "finished";
   state.step += 1;
   state.endedBecause = "no-content";
@@ -163,6 +166,7 @@ const PICK = { schema: payload, contentType: "scale-scenario", allowCustom: true
 
 function advance(state: RankingState, ctx: GameContext): GameResult<RankingState> {
   const end = (why: RankingState["endedBecause"]): GameResult<RankingState> => {
+    markEnd(state);
     state.phase = "finished";
     state.step += 1;
     state.endedBecause = why;
@@ -303,7 +307,7 @@ export const rankingGame = defineGame<RankingState, Action, RankingView, Config>
   },
 
   view(state, viewer) {
-    const revealed = state.phase === "reveal" || state.phase === "finished";
+    const revealed = shownInFull(state);
     return {
       round: state.round,
       totalRounds: state.config.rounds,
@@ -337,7 +341,7 @@ export const rankingGame = defineGame<RankingState, Action, RankingView, Config>
   publicSummary(state) {
     if (state.phase === "pick") return `排排座 第 ${state.round} 轮：出题人正在选题，尚未开始`;
     const base = `排排座 第 ${state.round} 轮，情境：「${state.scenario.text}」（${state.scenario.low} → ${state.scenario.high}），阶段：${state.phase}`;
-    if (state.phase === "reveal" || state.phase === "finished") return `${base}，排错 ${state.slips} 对（已揭晓）`;
+    if (shownInFull(state)) return `${base}，排错 ${state.slips} 对（已揭晓）`;
     return `${base}（各人的秘密数字未公开）`;
   },
 });
