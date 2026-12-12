@@ -125,3 +125,78 @@ describe("echo", () => {
     expect(t.state.current).toBe("a");
   });
 });
+
+describe("echo late joiners", () => {
+  /**
+   * a, b and c play round 1 of 2: b's 苹果 matches a, then c's and a's answers miss. After the
+   * round a has 140, b 180, c 140 (two of them below the starting 150). d sits down for round 2.
+   */
+  function lateGame(config: Record<string, number> = {}) {
+    const players = ["a", "b", "c"];
+    const t = new Table(game, makeCtx(players, structuredClone(TOPICS)), { rounds: 2, ...config });
+    t.do(as("a", true), { type: "write", answers: uniq("a", "苹果") });
+    t.do(as("b"), { type: "write", answers: uniq("b", "苹果") });
+    t.do(as("c"), { type: "write", answers: uniq("c", "梨") });
+    t.do(as("b"), { type: "play", index: 0 });
+    t.do(as("c"), { type: "play", index: 1 });
+    const s = t.state as EchoState;
+    for (const answer of (s.answers.a ?? []).slice(1, 5)) answer.shown = true;
+    t.do(as("a"), { type: "play", index: 5 });
+    t.do(host, { type: "settle" });
+    players.push("d");
+    t.do(host, { type: "next" });
+    return t;
+  }
+
+  it("does not start a late joiner above the players who have been paying in", () => {
+    const t = lateGame();
+    expect(t.state.round).toBe(2);
+    const { a, b, c, d } = t.state.money;
+    expect([a, b, c]).toEqual([140, 180, 140]);
+    // Before the fix d started with the full 150, ahead of a and c. Default: level with last place.
+    expect(d).toBe(140);
+  });
+
+  /** Everyone writes unmatched answers; a shows all but one and plays the last: one −10 miss. */
+  const playOut = (t: ReturnType<typeof lateGame>) => {
+    for (const p of ["a", "b", "c", "d"]) t.do(as(p, p === "a"), { type: "write", answers: uniq(p, `${p}-only`) });
+    const s = t.state as EchoState;
+    for (const answer of (s.answers.c ?? []).slice(0, 5)) answer.shown = true;
+    // b set the topic in round 2, so c moves first.
+    t.do(as("c"), { type: "play", index: 5 });
+    t.do(host, { type: "settle" });
+    t.do(host, { type: "next" });
+    return t;
+  };
+
+  it("shows where a newcomer started, and only marks players who joined after round 1", () => {
+    const t = lateGame();
+    expect([t.view("a").lateStart, t.view("a").lateMoney]).toEqual([{ d: 140 }, 0]);
+  });
+
+  it("can start a newcomer at the table average instead (setting 1)", () => {
+    const t = lateGame({ lateMoney: 1 });
+    // (140 + 180 + 140) / 3 = 153, rounded down to 150.
+    expect(t.state.money.d).toBe(150);
+  });
+
+  it("can give a newcomer the full money but leave them out of the ranking (setting 2)", () => {
+    const t = lateGame({ lateMoney: 2 });
+    expect(t.state.money.d).toBe(150);
+    (t.state as EchoState).money.d = 500;
+    playOut(t);
+    expect([t.finished, t.state.winners, t.points("d")]).toEqual([true, ["b"], 0]);
+  });
+
+  it("can keep the old full starting money, ranked normally (setting 3)", () => {
+    const t = lateGame({ lateMoney: 3 });
+    expect([t.state.money.d, t.view("a").lateStart]).toEqual([150, { d: 150 }]);
+  });
+
+  it("ranks a newcomer normally by default", () => {
+    const t = lateGame();
+    (t.state as EchoState).money.d = 500;
+    playOut(t);
+    expect([t.finished, t.state.winners]).toEqual([true, ["d"]]);
+  });
+});

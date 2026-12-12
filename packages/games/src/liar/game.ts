@@ -11,10 +11,18 @@ export const LIAR_DICE = 5;
 const POINTS_WIN = 3;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 8;
+/**
+ * What a player who sits down after the first round starts with (room setting `lateJoin`):
+ * 0 = the highest loss count at the table, 1 = zero, but everyone is ranked by losses per round
+ * played, 2 = nothing: they watch until the next game.
+ */
+export const LATE_JOIN = { highest: 0, perRound: 1, nextGame: 2 } as const;
 
 const configSchema = z.object({
   rounds: z.number().int().min(0).max(30).default(8),
   turnSeconds: z.number().int().min(0).max(600).default(0),
+  /** Optional so games saved before it existed parse; they get the default. */
+  lateJoin: z.number().int().min(0).max(2).default(LATE_JOIN.highest).optional(),
 });
 type Config = z.infer<typeof configSchema>;
 
@@ -54,6 +62,10 @@ export interface LiarState {
   result: { opener: PlayerId; bid: LiarBid; count: number; loser: PlayerId } | null;
   /** Rounds lost per player. Fewest wins. */
   losses: Record<PlayerId, number>;
+  /** Rounds each player has sat in (for ranking by losses per round). */
+  played?: Record<PlayerId, number>;
+  /** Players who sat down after the first round, and the loss count they started from. */
+  lateStart?: Record<PlayerId, number>;
   winners: PlayerId[];
   deadlineAt: number | null;
 }
@@ -75,9 +87,27 @@ export interface LiarView {
   onesWild: boolean;
   result: LiarState["result"];
   losses: Record<PlayerId, number>;
+  played: Record<PlayerId, number>;
+  lateStart: Record<PlayerId, number>;
+  lateJoin: number;
   winners: PlayerId[];
   deadlineAt: number | null;
 }
+
+const lateJoinOf = (state: LiarState) => state.config.lateJoin ?? LATE_JOIN.highest;
+
+/** Who sits in the next round: everyone present, or with `nextGame` only those who started. */
+const seatsFor = (state: LiarState, ctx: GameContext) =>
+  state.round > 0 && lateJoinOf(state) === LATE_JOIN.nextGame
+    ? ctx.players.filter((p) => state.losses[p] !== undefined)
+    : [...ctx.players];
+
+/** The ranking number: losses, or losses per round played. Lower is better. */
+const standing = (state: LiarState, p: PlayerId) => {
+  const losses = state.losses[p] ?? 0;
+  if (lateJoinOf(state) !== LATE_JOIN.perRound) return losses;
+  return losses / Math.max(1, state.played?.[p] ?? 1);
+};
 
 /** Faces rank 2 < 3 < 4 < 5 < 6 < 1 when the quantity stays the same. */
 const rank = (face: number) => (face === 1 ? 7 : face);
@@ -90,11 +120,22 @@ export function liarCount(dice: Record<PlayerId, number[]>, face: number, onesWi
 }
 
 function shake(state: LiarState, starter: PlayerId, ctx: GameContext) {
-  state.players = [...ctx.players];
+  const before = state.players;
+  state.players = seatsFor(state, ctx);
+  state.played ??= {};
+  state.lateStart ??= {};
+  // A newcomer after the first round starts level with whoever has lost the most so far.
+  const highest = Math.max(0, ...before.map((p) => state.losses[p] ?? 0));
+  for (const p of state.players) {
+    if (state.losses[p] !== undefined) continue;
+    const start = state.round > 0 && lateJoinOf(state) === LATE_JOIN.highest ? highest : 0;
+    state.losses[p] = start;
+    if (state.round > 0) state.lateStart[p] = start;
+  }
+  for (const p of state.players) state.played[p] = (state.played[p] ?? 0) + 1;
   state.dice = Object.fromEntries(
     state.players.map((p) => [p, Array.from({ length: LIAR_DICE }, () => 1 + Math.floor(ctx.random() * 6)).sort()]),
   );
-  for (const p of state.players) state.losses[p] ??= 0;
   state.bid = null;
   state.history = [];
   state.onesWild = true;
@@ -139,12 +180,12 @@ function open(state: LiarState, me: PlayerId): GameResult<LiarState> {
 function finish(state: LiarState): GameResult<LiarState> {
   state.phase = "finished";
   state.step += 1;
-  const fewest = Math.min(...state.players.map((p) => state.losses[p] ?? 0));
-  state.winners = state.players.filter((p) => (state.losses[p] ?? 0) === fewest);
+  const best = Math.min(...state.players.map((p) => standing(state, p)));
+  state.winners = state.players.filter((p) => standing(state, p) === best);
   const scores: ScoreAward[] = state.winners.map((p) => ({
     playerId: p,
     points: POINTS_WIN,
-    reason: "输得最少",
+    reason: lateJoinOf(state) === LATE_JOIN.perRound ? "平均每轮输得最少" : "输得最少",
     key: `win:${p}`,
   }));
   return { ok: true, state, finished: true, scores };
@@ -162,8 +203,19 @@ export const liarGame = defineGame<LiarState, Action, LiarView, Config>({
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
     rulesSummary: `每人 ${LIAR_DICE} 颗骰子，只有自己看得到。从上一轮输的人开始，轮流叫「几个几」，意思是全桌所有骰子里至少有这么多个这个点数。起叫的个数不能少于人数。之后每次都要比上家大：个数更多；或者个数一样、点数更大（2 < 3 < 4 < 5 < 6 < 1）。1 点是万能的，可以当任何点数——但只要有人叫了 1，这一轮 1 就不再万能。不想往上叫，就「开」上家：全桌亮骰子，够数则开的人输，不够则被开的人输。`,
-    scoringSummary: `打完所有轮后，输的轮数最少的玩家 +${POINTS_WIN} 分（并列都得）。`,
-    options: [roundsOption(8), secondsOption("turnSeconds", "每步时限", 0)],
+    scoringSummary: `打完所有轮后，输的轮数最少的玩家 +${POINTS_WIN} 分（并列都得）。中途坐下的人默认从当时桌上最多的输数起算，见设置。`,
+    options: [
+      roundsOption(8),
+      secondsOption("turnSeconds", "每步时限", 0),
+      {
+        key: "lateJoin",
+        label: "中途加入",
+        min: 0,
+        max: 2,
+        default: LATE_JOIN.highest,
+        hint: "0 = 从桌上最多的输数起算；1 = 从 0 起算，按每轮平均输数排名；2 = 等下一局",
+      },
+    ],
   },
   configSchema,
   actionSchema,
@@ -210,7 +262,7 @@ export const liarGame = defineGame<LiarState, Action, LiarView, Config>({
         if (!actor.isHost) return { ok: false, error: "只有房主可以继续" };
         if (state.phase !== "reveal") return { ok: false, error: "这一轮还没开" };
         const last = state.config.rounds > 0 && state.round >= state.config.rounds;
-        if (action.type === "end" || last || !countOk(ctx.players.length)) return finish(state);
+        if (action.type === "end" || last || !countOk(seatsFor(state, ctx).length)) return finish(state);
         shake(state, state.result?.loser ?? state.current, ctx);
         return { ok: true, state };
       }
@@ -246,6 +298,9 @@ export const liarGame = defineGame<LiarState, Action, LiarView, Config>({
       onesWild: state.onesWild,
       result: state.result,
       losses: state.losses,
+      played: state.played ?? {},
+      lateStart: state.lateStart ?? {},
+      lateJoin: lateJoinOf(state),
       winners: state.winners,
       deadlineAt: state.deadlineAt,
     };

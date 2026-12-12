@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { as, host, makeCtx, Table } from "../testkit.ts";
-import { type ClimbState, climbGame as game, heightOf, optionsFor } from "./game.ts";
+import { type ClimbState, columnsToWin, fullBoardWinners, climbGame as game, heightOf, optionsFor } from "./game.ts";
 
 /** A random source that yields the given dice faces in order, then repeats the last one. */
 const diceOf = (...faces: number[]) => {
@@ -88,5 +88,71 @@ describe("climb", () => {
   it("shows everyone the same table: there is nothing hidden", () => {
     const t = table();
     expect(t.view("a")).toEqual(t.view("b"));
+  });
+});
+
+describe("climb with six players", () => {
+  const six = ["a", "b", "c", "d", "e", "f"];
+  /**
+   * The deadlock from the 2026-12-09 review: with three columns to win, six players can split the
+   * eleven columns 2/2/2/2/2/1. Here a–d hold two columns, e and f one; e is one step from the top
+   * of column 12, the last free one, and rolls four 6s.
+   */
+  const almostFull = (config: Record<string, number> = {}) => {
+    const t = new Table(game, makeCtx(six, [], diceOf(6, 6, 6, 6)), { sixColumns: 3, ...config });
+    const s = t.state as ClimbState;
+    s.claimed = { 2: "a", 3: "a", 4: "b", 5: "b", 6: "c", 7: "c", 8: "d", 9: "d", 10: "e", 11: "f" };
+    s.current = "e";
+    s.saved.e = { 12: 2 };
+    return t;
+  };
+
+  it("on a full board no roll fits anywhere (why the game used to hang)", () => {
+    const t = almostFull();
+    const s = t.state as ClimbState;
+    s.claimed[12] = "e";
+    for (let n = 0; n < 6 ** 4; n++) {
+      const dice = [n % 6, Math.floor(n / 6) % 6, Math.floor(n / 36) % 6, Math.floor(n / 216)].map((d) => d + 1);
+      expect(optionsFor(s, dice)).toEqual([]);
+    }
+  });
+
+  it("ends when the last column is claimed, even though nobody holds three", () => {
+    const t = almostFull();
+    t.do(as("e"), { type: "roll" });
+    t.do(as("e"), { type: "move", option: 0 });
+    t.do(as("e"), { type: "stop" });
+    // Before the fix play went on to f, and every later roll busted: the game could not end.
+    for (let i = 0; i < 12 && t.state.phase !== "gameOver"; i++) t.do(as(t.state.current), { type: "roll" });
+    expect(t.state.phase).toBe("gameOver");
+    expect([t.state.winners, t.state.endedBy]).toEqual([["a", "b", "c", "d", "e"], "fullBoard"]);
+    expect(["a", "b", "c", "d", "e", "f"].map((p) => t.points(p))).toEqual([3, 3, 3, 3, 3, 0]);
+  });
+
+  it("plays to two columns by default, so the board can never fill up first", () => {
+    const t = new Table(game, makeCtx(six, [], diceOf(6, 6, 6, 6)));
+    const s = t.state as ClimbState;
+    expect([columnsToWin(s), t.view("a").columnsToWin]).toEqual([2, 2]);
+    s.claimed = { 2: "a" };
+    s.current = "a";
+    s.saved.a = { 12: 2 };
+    t.do(as("a"), { type: "roll" });
+    t.do(as("a"), { type: "move", option: 0 });
+    t.do(as("a"), { type: "stop" });
+    expect([t.state.phase, t.state.winners, t.state.endedBy]).toEqual(["gameOver", ["a"], "columns"]);
+  });
+
+  it("keeps three columns below six players and in games saved before the setting existed", () => {
+    expect(columnsToWin(new Table(game, makeCtx(six.slice(0, 5), []), {}).state as ClimbState)).toBe(3);
+    const old = almostFull().state as ClimbState;
+    delete old.config.sixColumns;
+    expect(columnsToWin(old)).toBe(3);
+  });
+
+  it("can instead end a full board with no winner (server constant)", () => {
+    const s = almostFull().state as ClimbState;
+    s.claimed[12] = "e";
+    expect(fullBoardWinners(s, "most")).toEqual(["a", "b", "c", "d", "e"]);
+    expect(fullBoardWinners(s, "none")).toEqual([]);
   });
 });

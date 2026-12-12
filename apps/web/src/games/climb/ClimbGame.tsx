@@ -17,6 +17,8 @@ interface View {
   options: number[][];
   last: { by: string; kind: "bust" | "stop" | "roll" | "move"; dice?: number[]; columns?: number[] } | null;
   winners: string[];
+  endedBy?: "columns" | "fullBoard" | null;
+  columnsToWin: number;
   heights: Record<string, number>;
   deadlineAt: number | null;
 }
@@ -145,7 +147,15 @@ export function ClimbGame({ view, room, paused, act }: GameProps) {
           </span>
         )}
       />
-      {v.phase === "gameOver" && <p className="answer">{v.winners.map(name).join("、")} 先拿下三列，赢了这一局！</p>}
+      {v.phase === "gameOver" && (
+        <p className="answer">
+          {v.endedBy === "fullBoard"
+            ? v.winners.length > 0
+              ? `列全被占完了，没人拿够 ${v.columnsToWin} 列。${v.winners.map(name).join("、")} 拿得最多，一起赢下这一局！`
+              : `列全被占完了，没人拿够 ${v.columnsToWin} 列，这一局没有赢家。`
+            : `${v.winners.map(name).join("、")} 先拿下 ${v.columnsToWin} 列，赢了这一局！`}
+        </p>
+      )}
       <HostControls isHost={room.me.isHost} waitNote={v.phase === "gameOver" ? "等待房主继续…" : undefined}>
         {v.phase === "gameOver" && (
           <button type="button" className="primary" disabled={paused} onClick={() => go({ type: "next" })}>

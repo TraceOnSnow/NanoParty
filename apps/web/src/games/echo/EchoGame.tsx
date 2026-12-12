@@ -22,6 +22,10 @@ interface View {
   hiddenCount: Record<string, number>;
   current: string;
   money: Record<string, number>;
+  /** Players who sat down after round 1, and the money they started with. */
+  lateStart?: Record<string, number>;
+  /** 0 = lowest balance, 1 = table average, 2 = full money but unranked, 3 = full money. */
+  lateMoney?: number;
   pot: number;
   bonus: number;
   groups: number;
@@ -236,6 +240,8 @@ export function EchoGame({ view, room, paused, act }: GameProps) {
           note={(p) => (
             <span className="tag">
               {v.money[p] ?? 0} 元{v.hiddenCount[p] !== undefined ? ` · 还盖着 ${v.hiddenCount[p]}` : " · 没参加"}
+              {v.lateStart?.[p] !== undefined &&
+                (v.lateMoney === 2 ? " · 中途加入，不参与排名" : ` · 中途加入，本钱 ${v.lateStart[p]}`)}
             </span>
           )}
         >

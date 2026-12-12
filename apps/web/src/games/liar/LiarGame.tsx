@@ -25,6 +25,10 @@ interface View {
   onesWild: boolean;
   result: { opener: string; bid: Bid; count: number; loser: string } | null;
   losses: Record<string, number>;
+  played?: Record<string, number>;
+  lateStart?: Record<string, number>;
+  /** 0 = newcomers start at the highest loss count, 1 = ranked per round played, 2 = next game. */
+  lateJoin?: number;
   winners: string[];
   deadlineAt: number | null;
 }
@@ -142,7 +146,12 @@ export function LiarGame({ view, room, paused, act }: GameProps) {
         current={v.phase === "bid" ? v.current : null}
         out={v.result && v.phase !== "bid" ? [v.result.loser] : []}
         win={v.winners}
-        note={(p) => <span className="tag">输 {v.losses[p] ?? 0} 轮</span>}
+        note={(p) => (
+          <span className="tag">
+            输 {v.losses[p] ?? 0} 轮{v.lateJoin === 1 && ` / 打了 ${v.played?.[p] ?? 0} 轮`}
+            {v.lateStart?.[p] !== undefined && v.lateJoin === 0 && `（中途加入，从 ${v.lateStart[p]} 起算）`}
+          </span>
+        )}
       >
         {(p) =>
           v.dice ? (
@@ -152,6 +161,11 @@ export function LiarGame({ view, room, paused, act }: GameProps) {
           )
         }
       </Seats>
+      {v.phase !== "finished" && !v.players.includes(me) && (
+        <p className="muted small">
+          {v.lateJoin === 2 ? "这一局开始后才进来，先看着，下一局再加入。" : "下一轮开始时坐下。"}
+        </p>
+      )}
       {v.history.length > 0 && v.phase === "bid" && (
         <p className="muted small">
           这一轮叫过：{v.history.map((b) => `${name(b.by)} ${b.quantity}个${b.face}`).join(" → ")}
