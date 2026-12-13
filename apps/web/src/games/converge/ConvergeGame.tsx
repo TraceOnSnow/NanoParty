@@ -114,7 +114,11 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
 
       <HostControls isHost={room.me.isHost} waitNote={v.phase === "result" ? "等待房主继续…" : undefined}>
         {v.phase === "write" && tries > 0 && (
-          <button type="button" disabled={paused} onClick={() => go({ type: "giveup" })}>
+          <button
+            type="button"
+            disabled={paused}
+            onClick={() => confirm("放弃这一局？大家这一局写的词就不再继续对了。") && go({ type: "giveup" })}
+          >
             放弃这一局
           </button>
         )}
@@ -124,7 +128,11 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
               {lastRound(v.round, v.totalRounds) ? "结束并回到大厅" : "再来一局"}
             </button>
             {!lastRound(v.round, v.totalRounds) && (
-              <button type="button" disabled={paused} onClick={() => go({ type: "end" })}>
+              <button
+                type="button"
+                disabled={paused}
+                onClick={() => confirm("到此为止，不玩后面的局了？") && go({ type: "end" })}
+              >
                 到此为止
               </button>
             )}

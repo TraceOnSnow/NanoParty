@@ -201,7 +201,11 @@ export function SpyGame({ view, room, paused, act }: GameProps) {
               {lastRound(v.round, v.totalRounds) ? "结束并回到大厅" : "下一轮"}
             </button>
             {!lastRound(v.round, v.totalRounds) && (
-              <button type="button" disabled={paused} onClick={() => go({ type: "end" })}>
+              <button
+                type="button"
+                disabled={paused}
+                onClick={() => confirm("就玩到这，不打后面的轮了？") && go({ type: "end" })}
+              >
                 就玩到这
               </button>
             )}
