@@ -1,14 +1,21 @@
 {
   "name": "phone",
   "base": "http://127.0.0.1:3310",
-  "roomId": "room_YtaiIPAeFcFi",
-  "at": "2026-12-13T14:24:14.177Z",
+  "roomId": "room_pPig3Ij5ERO4",
+  "theme": null,
+  "at": "2026-12-13T17:07:55.246Z",
   "results": [
     {
       "id": "PH-01",
-      "text": "第 43 次：倒计时、最新一次的词和输入框在同一屏里",
+      "text": "第 43 次：倒计时、最新一次的词、输入框和提交按钮在同一屏里",
       "ok": true,
       "evidence": "PH-01-1.png"
+    },
+    {
+      "id": "PH-06",
+      "text": "不约而同写词：按钮都不小于 32px",
+      "ok": true,
+      "evidence": "PH-06-1.png"
     },
     {
       "id": "PH-02",
@@ -23,10 +30,28 @@
       "evidence": "PH-03-1.png"
     },
     {
+      "id": "PH-06",
+      "text": "吹牛骰子叫点数：按钮都不小于 32px",
+      "ok": true,
+      "evidence": "PH-06-2.png"
+    },
+    {
       "id": "PH-04",
       "text": "一轮结果出来后，房主不用往下翻就能按「下一轮」",
       "ok": true,
       "evidence": "PH-04-1.png"
+    },
+    {
+      "id": "PH-06",
+      "text": "谁是卧底一轮结果（房主）：按钮都不小于 32px",
+      "ok": true,
+      "evidence": "PH-06-3.png"
+    },
+    {
+      "id": "PH-06",
+      "text": "结算页：按钮都不小于 32px",
+      "ok": true,
+      "evidence": "PH-06-4.png"
     },
     {
       "id": "PH-05",

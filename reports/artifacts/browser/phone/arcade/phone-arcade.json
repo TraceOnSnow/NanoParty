@@ -1,0 +1,64 @@
+{
+  "name": "phone-arcade",
+  "base": "http://127.0.0.1:3310",
+  "roomId": "room_CA1OhKmyMo_W",
+  "theme": "arcade",
+  "at": "2026-12-13T17:08:11.911Z",
+  "results": [
+    {
+      "id": "PH-01",
+      "text": "［arcade］第 43 次：倒计时、最新一次的词、输入框和提交按钮在同一屏里",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-06",
+      "text": "［arcade］不约而同写词：按钮都不小于 32px",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-02",
+      "text": "［arcade］把页面滚到底，倒计时仍然钉在顶上",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-03",
+      "text": "［arcade］叫点数的六个骰子按钮都不小于 40px（41/41/41/41/41/41）",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-06",
+      "text": "［arcade］吹牛骰子叫点数：按钮都不小于 32px",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-04",
+      "text": "［arcade］一轮结果出来后，房主不用往下翻就能按「下一轮」",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-06",
+      "text": "［arcade］谁是卧底一轮结果（房主）：按钮都不小于 32px",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-06",
+      "text": "［arcade］结算页：按钮都不小于 32px",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-05",
+      "text": "［arcade］结算页点「去聊天区找 AI 提方案」：切到聊天页，输入框里是草稿",
+      "ok": true,
+      "evidence": null
+    }
+  ],
+  "problems": []
+}
