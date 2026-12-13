@@ -28,7 +28,13 @@ export function Lobby({ view, command }: Props) {
     return () => clearTimeout(timer);
   }, [expiresAt, expired]);
   const copy = async (url: string, which: "main" | "direct") => {
-    await navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // Some in-app browsers refuse clipboard access: show the link so it can be copied by hand.
+      prompt("复制不了，请长按下面的链接手动复制：", url);
+      return;
+    }
     setCopied(which);
     setTimeout(() => setCopied(null), 2000);
   };
