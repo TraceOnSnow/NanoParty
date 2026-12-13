@@ -1,6 +1,7 @@
 import type { Ack } from "@apr/shared";
 import { useEffect, useRef, useState } from "react";
 import { clearSession, loadSession } from "../api.ts";
+import { onChatDraft } from "../chatBus.ts";
 import { CanvasPanel } from "../components/CanvasPanel.tsx";
 import { ChatPanel } from "../components/ChatPanel.tsx";
 import { GameToolbar } from "../components/GameToolbar.tsx";
@@ -25,6 +26,8 @@ export function RoomPage({ roomId }: { roomId: string }) {
   const total = conn.chat.length;
   if (tab === "chat") seen.current = total;
   const unread = Math.max(0, total - seen.current);
+  // "Ask the AI…" buttons in the game area hand a draft to the chat: on phones, show the chat.
+  useEffect(() => onChatDraft(() => setTab("chat")), []);
   // A rejected action explains itself for a few seconds, then gets out of the way.
   useEffect(() => {
     if (!error) return;

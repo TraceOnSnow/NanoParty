@@ -82,7 +82,7 @@ export function Candidates(props: {
           ? `轮到你选这一轮的题。先点一张，再点「确认使用」；不满意可以一直换${props.allowCustom ? "、自己出" : ""}，也可以让 AI 按你的想法出。`
           : candidates === null
             ? `${props.pickerName} 正在选题，候选只有 TA 能看到。`
-            : `${props.pickerName} 正在选这一轮的题。你可以在右侧提建议，或让 AI 出题给 TA 参考。`}
+            : `${props.pickerName} 正在选这一轮的题。你可以在聊天区提建议，或让 AI 出题给 TA 参考。`}
       </p>
 
       {candidates !== null && (
@@ -183,7 +183,7 @@ export function Candidates(props: {
         <button type="button" onClick={() => draftForAi(props.aiDraft)}>
           让 AI 出题…
         </button>
-        <span className="muted small">在右侧说出想要的主题，点「发送并找 AI」。</span>
+        <span className="muted small">在聊天区说出想要的主题，点「发送并找 AI」。</span>
       </div>
       {canAct && own && props.custom?.(extra)}
     </div>

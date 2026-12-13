@@ -34,7 +34,8 @@ export function ChatPanel({ view, chat, say }: Props) {
     () =>
       onChatDraft((draft) => {
         setText((current) => (current.trim() ? current : draft));
-        inputRef.current?.focus();
+        // On phones the chat tab is being opened right now; focus once it is on screen.
+        requestAnimationFrame(() => inputRef.current?.focus());
       }),
     [],
   );
@@ -90,7 +91,7 @@ export function ChatPanel({ view, chat, say }: Props) {
             </span>
           </div>
         ))}
-        {chat.length === 0 && <p className="muted">群聊只是聊天；答题请在左侧操作。</p>}
+        {chat.length === 0 && <p className="muted">群聊只是聊天；答题请在游戏区操作。</p>}
       </div>
       {error && <p className="error">{error}</p>}
       <form

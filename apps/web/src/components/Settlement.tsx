@@ -138,9 +138,9 @@ export function SettlementPanel({ view, command }: { view: RoomView; command: Ru
       </table>
       {st.note && <p className="notice">{st.note}</p>}
       <p className="muted">
-        上面是预计值，房主确认后才记入右侧的派对积分。想争分、讨价还价？
+        上面是预计值，房主确认后才记入派对积分榜。想争分、讨价还价？
         <button type="button" className="link" onClick={() => draftForAi("这把我应该加分，因为____")}>
-          去右侧找 AI 提方案
+          去聊天区找 AI 提方案
         </button>
         ，房主批准才生效。
       </p>
