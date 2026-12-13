@@ -5008,6 +5008,17 @@ button.flip-card:hover {
   align-items: center;
   gap: 4px;
 }
+/* 「也算」 is how a player joins an answer: a real button, not a footnote. */
+.echo-answer button.link {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 700;
+}
 .echo-answer.shown button:first-child {
   text-decoration: line-through;
 }
@@ -5054,10 +5065,18 @@ button.flip-card:hover {
   text-align: center;
   font-size: 22px;
 }
-.liar-face {
-  font-size: 28px;
+.liar-face,
+.liar-face.primary {
+  /* The primary-button lettering would shrink the die to a speck; keep the face readable. */
+  min-width: 42px;
+  min-height: 44px;
+  font-family: system-ui, sans-serif;
+  font-size: 30px;
   line-height: 1;
-  padding: 4px 10px;
+  padding: 4px 5px;
+}
+.liar-bid .host-row {
+  gap: 6px;
 }
 
 /* ---- delve: the cave path ---- */
@@ -5549,5 +5568,12 @@ button.meld-tile {
   /* While typing, the keyboard needs the room more than the tab switcher does. */
   .room:has(:is(textarea, input:not([type="range"], [type="checkbox"], [type="radio"])):focus) .room-tabs {
     display: none;
+  }
+}
+@media (pointer: coarse) {
+  /* Text-like buttons still get a finger-sized hit area. */
+  button.link {
+    min-height: 32px;
+    padding: 4px 8px;
   }
 }
