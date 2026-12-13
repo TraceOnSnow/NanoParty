@@ -18,14 +18,19 @@ export async function openRoom({ players = 4, names, outDir }) {
   });
   if (!res.ok) throw new Error(`cannot create a test room (is the server running with TEST_MODE=true?) ${res.status}`);
   const { roomId, seats } = await res.json();
-  const browser = await chromium.launch();
+  // CHROMIUM_PATH: use an already installed Chromium when Playwright's own download is missing.
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const problems = [];
   const network = [];
   const pages = [];
   for (const [i, seat] of seats.entries()) {
     // WIDTH=390 reviews the phone layout.
     const width = Number(process.env.WIDTH ?? 1366);
-    const context = await browser.newContext({ viewport: { width, height: width < 700 ? 800 : 860 } });
+    const phone = width < 700;
+    const context = await browser.newContext({
+      viewport: { width, height: phone ? 800 : 860 },
+      ...(phone ? { isMobile: true, hasTouch: true } : {}),
+    });
     await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [`apr:session:${roomId}`, seat.sessionToken]);
     const page = await context.newPage();
     page.on("pageerror", (e) => problems.push(`[${seat.nickname}] page error: ${e.message}`));

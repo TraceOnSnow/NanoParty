@@ -1,0 +1,39 @@
+{
+  "name": "phone",
+  "base": "http://127.0.0.1:3310",
+  "roomId": "room_YtaiIPAeFcFi",
+  "at": "2026-12-13T14:24:14.177Z",
+  "results": [
+    {
+      "id": "PH-01",
+      "text": "第 43 次：倒计时、最新一次的词和输入框在同一屏里",
+      "ok": true,
+      "evidence": "PH-01-1.png"
+    },
+    {
+      "id": "PH-02",
+      "text": "把页面滚到底，倒计时仍然钉在顶上",
+      "ok": true,
+      "evidence": "PH-02-1.png"
+    },
+    {
+      "id": "PH-03",
+      "text": "叫点数的六个骰子按钮都不小于 40px（41/41/41/41/41/41）",
+      "ok": true,
+      "evidence": "PH-03-1.png"
+    },
+    {
+      "id": "PH-04",
+      "text": "一轮结果出来后，房主不用往下翻就能按「下一轮」",
+      "ok": true,
+      "evidence": "PH-04-1.png"
+    },
+    {
+      "id": "PH-05",
+      "text": "结算页点「去聊天区找 AI 提方案」：切到聊天页，输入框里是草稿",
+      "ok": true,
+      "evidence": "PH-05-1.png"
+    }
+  ],
+  "problems": []
+}
