@@ -323,6 +323,35 @@
 [data-theme="arcade"] .card-face.suit-green strong {
   color: #6fe0a0;
 }
+[data-theme="arcade"] .meld-tile.black {
+  color: var(--text);
+}
+[data-theme="arcade"] .meld-tile.red {
+  color: #ff8a7d;
+}
+[data-theme="arcade"] .meld-tile.blue {
+  color: #8fb3ff;
+}
+[data-theme="arcade"] .meld-tile.yellow {
+  color: #ffd166;
+}
+/* Firework cards: every colour on a dark card face, as the red and yellow ones already are. */
+[data-theme="arcade"] .fw-card.green {
+  background: var(--good-soft);
+}
+[data-theme="arcade"] .fw-card.blue {
+  background: var(--cool-soft);
+}
+[data-theme="arcade"] button.verdict-btn:is(.yes, .win) {
+  background: var(--good-soft);
+}
+[data-theme="arcade"] .meter-step.full:disabled {
+  color: var(--text);
+}
+[data-theme="arcade"] .tab.on {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+}
 
 /* =====================================================================
    牛皮纸桌游 · kraft: a cardboard table, cream cards, a red rubber stamp.
