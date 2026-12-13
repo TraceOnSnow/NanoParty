@@ -5427,6 +5427,10 @@ button.meld-tile {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* A long game scrolls here instead of pushing the input off the screen. */
+  max-height: max(40dvh, 220px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .converge-tries li {
   display: flex;
@@ -5435,6 +5439,31 @@ button.meld-tile {
 }
 .converge-tries li.old {
   opacity: 0.6;
+}
+/* Earlier tries shrink to one line of words each, so a long game keeps the input close. */
+.converge-tries li.old {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
+}
+.converge-tries li.old > .muted {
+  flex: none;
+}
+.converge-tries li.old .converge-words {
+  gap: 2px 12px;
+}
+.converge-tries li.old .converge-word {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.converge-tries li.old .converge-word em {
+  display: none;
+}
+.converge-tries li.old .converge-word.mine strong {
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 3px;
 }
 .converge-words {
   display: flex;

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { GameProps } from "../registry.tsx";
 import { useAct } from "../shared.ts";
 import { GameHead, HostControls, lastRound, Progress, roundLabel, TextForm, useNames } from "../ui.tsx";
@@ -26,6 +27,13 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
   const tries = v.history.length;
   const result = v.phase === "result" ? v.results.at(-1) : undefined;
   const limit = v.maxTries > 0 ? ` / 最多 ${v.maxTries} 次` : "";
+  // A long game scrolls its own history box; keep the newest tries in sight there.
+  const historyRef = useRef<HTMLOListElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll again whenever a try is added
+  useEffect(() => {
+    const box = historyRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [tries, v.round]);
 
   return (
     <div className="game converge">
@@ -39,7 +47,7 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
         <p className="question">没有题目，没有提示。每人随便写一个词，写完一起亮出来。</p>
       )}
       {tries > 0 && (
-        <ol className="converge-tries">
+        <ol className="converge-tries" ref={historyRef}>
           {v.history.map((words, i) => {
             const latest = i === tries - 1;
             return (
