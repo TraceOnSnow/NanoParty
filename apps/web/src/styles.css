@@ -5528,6 +5528,16 @@ button.meld-tile {
 
 /* ---- phones: reach and readability ---- */
 @media (max-width: 760px) {
+  /* The room name gives way before the host's buttons push the bar onto a second line. */
+  .room-bar {
+    flex-wrap: nowrap;
+  }
+  .room-bar > strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* The host's "next" button stays reachable at the bottom while the board is scrolled. */
   .game > .host-row:has(> button.primary) {
     position: sticky;
