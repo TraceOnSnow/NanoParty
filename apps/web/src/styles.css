@@ -5583,4 +5583,8 @@ button.meld-tile {
     min-height: 32px;
     padding: 4px 8px;
   }
+  /* The feedback reasons under a game are small chips; keep them a full tap high. */
+  .game-toolbar button {
+    min-height: 34px;
+  }
 }

@@ -1023,3 +1023,9 @@
 [data-theme] .pseat.out {
   opacity: 0.82;
 }
+/* The themes draw thinner borders than the default look; keep every button a comfortable tap. */
+@media (pointer: coarse) {
+  [data-theme] button {
+    min-height: 32px;
+  }
+}
