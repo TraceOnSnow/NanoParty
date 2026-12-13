@@ -5456,9 +5456,6 @@ button.meld-tile {
   flex-direction: column;
   gap: 4px;
 }
-.converge-tries li.old {
-  opacity: 0.6;
-}
 /* Earlier tries shrink to one line of words each, so a long game keeps the input close. */
 .converge-tries li.old {
   flex-direction: row;
@@ -5476,6 +5473,11 @@ button.meld-tile {
   padding: 0;
   border: 0;
   background: none;
+}
+/* Quieter than the latest try, but still readable: these are the words nobody may write again. */
+.converge-tries li.old .converge-word strong {
+  color: var(--muted);
+  font-weight: 600;
 }
 .converge-tries li.old .converge-word em {
   display: none;
