@@ -2,6 +2,7 @@ import { type Ack, type ChatMessageView, type Command, MSG, type RoomView } from
 import { Client, type Room } from "@colyseus/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REALTIME_URL } from "./api.ts";
+import { syncServerClock } from "./games/shared.ts";
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "denied";
 
@@ -47,7 +48,10 @@ export function useRoom(roomId: string, sessionToken: string | null): RoomConnec
         room.reconnection.enabled = false;
         roomRef.current = room;
         attempt = 0;
-        room.onMessage(MSG.view, (v: RoomView) => setView(v));
+        room.onMessage(MSG.view, (v: RoomView) => {
+          syncServerClock(v.serverNow);
+          setView(v);
+        });
         room.onMessage(MSG.chatHistory, (h: ChatMessageView[]) => setChat(h));
         room.onMessage(MSG.chatMessage, (m: ChatMessageView) =>
           setChat((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m])),

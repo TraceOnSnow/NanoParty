@@ -291,6 +291,8 @@ export interface RoomView {
   suggestion: { gameId: string; reason: string } | null;
   ai: AiStatus;
   canvas: CanvasView;
+  /** Server clock (epoch ms) when this view was built; lets clients correct countdowns for a wrong phone clock. */
+  serverNow?: number;
 }
 
 export interface ChatMessageView {

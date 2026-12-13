@@ -1578,6 +1578,7 @@ export class RoomRuntime implements AgentRoomPort {
     const isHost = playerId === this.hostPlayerId;
     const seg = this.segment;
     return {
+      serverNow: this.now(),
       room: { id: this.roomId, name: this.roomName },
       me: { playerId, isHost },
       ...(isHost

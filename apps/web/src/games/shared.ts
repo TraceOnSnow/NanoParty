@@ -1,13 +1,24 @@
 import type { Ack } from "@apr/shared";
 import { useEffect, useState } from "react";
 
+/**
+ * How far this device's clock is behind the server's, in ms. Deadlines are server times, so a phone
+ * whose clock is a few seconds off would otherwise show the wrong time left.
+ */
+let clockOffset = 0;
+export function syncServerClock(serverNow: number | undefined, receivedAt = Date.now()) {
+  if (typeof serverNow === "number" && Number.isFinite(serverNow)) clockOffset = serverNow - receivedAt;
+}
+/** The current time on the server's clock, as far as this device can tell. */
+export const serverNow = () => Date.now() + clockOffset;
+
 /** Seconds left until a server-provided deadline, or null when there is none. */
 export function useCountdown(deadlineAt: number | null): number | null {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(serverNow);
   useEffect(() => {
     if (deadlineAt == null) return;
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 250);
+    setNow(serverNow());
+    const t = setInterval(() => setNow(serverNow()), 250);
     return () => clearInterval(t);
   }, [deadlineAt]);
   return deadlineAt == null ? null : Math.max(0, Math.ceil((deadlineAt - now) / 1000));
