@@ -176,9 +176,10 @@ button:focus-visible {
   background: var(--panel);
 }
 .main-panel {
+  --main-pad: 24px;
   grid-area: main;
   overflow-y: auto;
-  padding: 24px;
+  padding: var(--main-pad);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -203,7 +204,7 @@ button:focus-visible {
     height: 70vh;
   }
   .main-panel {
-    padding: 16px;
+    --main-pad: 16px;
   }
 }
 
@@ -283,9 +284,19 @@ button:focus-visible {
   flex-direction: column;
   gap: 18px;
 }
+/* The round label and the countdown stay in sight however long the game's history grows. */
 .game-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  position: sticky;
+  /* Stick to the very top of the scrolling panel, over its padding. */
+  top: calc(-1 * var(--main-pad, 0px));
+  z-index: 4;
+  margin: -6px 0;
+  padding: 6px 0;
+  background: var(--panel-2);
 }
 .game-head .tag {
   margin: 0;
