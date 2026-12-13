@@ -957,3 +957,34 @@
   box-shadow: none;
   transform: none;
 }
+
+/* ---- shared by every theme: parts drawn in fixed colours that the themes' own palettes undo ---- */
+/* Text on the accent colour takes the accent's own ink (the default theme pairs it with --ink). */
+[data-theme]
+  :is(.code-order, .guess-row button.on, .tag.role.undercover, .meter-step em, .pin em, button.word-block.on) {
+  color: var(--accent-ink);
+}
+/* The 犯规 buzzer keeps its red face; the themes' plain button background would hide its label. */
+[data-theme] button.buzzer,
+[data-theme] button.buzzer:hover:not(:disabled) {
+  background: var(--bad);
+  color: #fff;
+}
+[data-theme="arcade"] button.buzzer,
+[data-theme="arcade"] button.buzzer:hover:not(:disabled) {
+  color: var(--ink-fill);
+}
+/* Light themes: the yellow tile number and the green card number need a darker ink on tinted tables. */
+:is([data-theme="kraft"], [data-theme="mono"], [data-theme="pocket"]) .meld-tile.yellow {
+  color: #7a4c00;
+}
+[data-theme="pocket"] .card-face.suit-green strong {
+  color: #145c38;
+}
+[data-theme="mono"] .spell-row.off {
+  opacity: 0.9;
+}
+/* Players who are out stay faded, but their tags must still be readable on the tinted tables. */
+[data-theme] .pseat.out {
+  opacity: 0.82;
+}
