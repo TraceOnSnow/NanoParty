@@ -79,7 +79,7 @@
   --bad: #ff6b85;
   --ai: #2b8fd6;
   --sky: #24e2ff;
-  --lime: #1d6b4c;
+  --lime: #17573e;
   --glow: #ff3fb4;
   --surface: #1f1b3f;
   --hl: #3a2d63;
@@ -1009,6 +1009,12 @@
 }
 [data-theme="pocket"] .card-face.suit-green strong {
   color: #145c38;
+}
+[data-theme="pocket"] .card-face.suit-red strong {
+  color: #a3281c;
+}
+[data-theme="pocket"] .card-face.suit-blue strong {
+  color: #234c9e;
 }
 [data-theme="mono"] .spell-row.off {
   opacity: 0.9;
