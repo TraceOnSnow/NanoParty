@@ -561,7 +561,7 @@ export class RoomRuntime implements AgentRoomPort {
         return this.confirmSettlement(playerId, command.segmentId, command.adjustmentId);
       }
       case "proposeAdjustment": {
-        if (!isHost) return { ok: false, error: "只有房主可以手动调分；其他人可以在右侧找 AI 提方案" };
+        if (!isHost) return { ok: false, error: "只有房主可以手动调分；其他人可以在聊天区找 AI 提方案" };
         const made = await this.createAdjustment(command.items, command.reason, "host", command.segmentId);
         return made.ok ? { ok: true } : { ok: false, error: made.message };
       }
@@ -1909,7 +1909,7 @@ export class RoomRuntime implements AgentRoomPort {
         ok: true,
         message:
           picker !== null
-            ? `未直接替换候选：这一轮由 ${this.members.get(picker)?.nickname ?? "题主"} 选题。已把 ${items.length} 道放进左侧「历史候选」，由 TA 决定是否采用。`
+            ? `未直接替换候选：这一轮由 ${this.members.get(picker)?.nickname ?? "题主"} 选题。已把 ${items.length} 道放进选题区的「历史候选」，由 TA 决定是否采用。`
             : `未应用：这一轮的题目已经确定，不会被替换。已把 ${items.length} 道保存到本场「历史候选」，之后选题的人可以选用。`,
       };
     });

@@ -178,7 +178,7 @@ export class AgentService {
     if (!this.model) {
       // A finished interaction needs no notice: its result is already on screen and in the chat.
       if (trigger.kind !== "interaction") {
-        this.notice(room, st, "AI 主持未启用。游戏、计分和房主操作不受影响，可以直接在左侧选择游戏。");
+        this.notice(room, st, "AI 主持未启用。游戏、计分和房主操作不受影响，可以直接在大厅选择游戏。");
       }
       return false;
     }
