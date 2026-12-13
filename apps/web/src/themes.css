@@ -532,7 +532,8 @@
   background: rgb(255 250 240 / 0.85);
 }
 [data-theme="kraft"] .lobby-section,
-[data-theme="kraft"] .shelf-name {
+[data-theme="kraft"] .shelf-name,
+[data-theme="kraft"] .game-toolbar summary {
   color: var(--text);
 }
 
