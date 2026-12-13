@@ -9,7 +9,11 @@ import { chromium } from "playwright";
 export const BASE = process.env.BASE ?? "http://localhost:3100";
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function openRoom({ players = 4, names, outDir }) {
+/**
+ * `theme`: interface theme id stored on every player's device (default: the built-in look).
+ * `shots`: "all" keeps a screenshot for every check, "failed" only for checks that fail.
+ */
+export async function openRoom({ players = 4, names, outDir, theme, shots = "all" }) {
   mkdirSync(outDir, { recursive: true });
   const res = await fetch(`${BASE}/api/test/rooms`, {
     method: "POST",
@@ -31,7 +35,13 @@ export async function openRoom({ players = 4, names, outDir }) {
       viewport: { width, height: phone ? 800 : 860 },
       ...(phone ? { isMobile: true, hasTouch: true } : {}),
     });
-    await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [`apr:session:${roomId}`, seat.sessionToken]);
+    await context.addInitScript(
+      ([k, v, t]) => {
+        localStorage.setItem(k, v);
+        if (t) localStorage.setItem("apr:theme", t);
+      },
+      [`apr:session:${roomId}`, seat.sessionToken, theme ?? ""],
+    );
     const page = await context.newPage();
     page.on("pageerror", (e) => problems.push(`[${seat.nickname}] page error: ${e.message}`));
     page.on("console", (m) => m.type() === "error" && problems.push(`[${seat.nickname}] console: ${m.text()}`));
@@ -54,8 +64,9 @@ export async function openRoom({ players = 4, names, outDir }) {
   /** Records one acceptance check; `evidence` is a screenshot name taken from player `who`. */
   async function check(id, text, ok, who = 0) {
     const file = `${id}-${results.filter((r) => r.id === id).length + 1}.png`;
-    await pages[who].screenshot({ path: `${outDir}/${file}`, fullPage: true });
-    results.push({ id, text, ok: Boolean(ok), evidence: file });
+    const keep = shots === "all" || !ok;
+    if (keep) await pages[who].screenshot({ path: `${outDir}/${file}`, fullPage: true });
+    results.push({ id, text, ok: Boolean(ok), evidence: keep ? file : null });
     console.log(`${ok ? "✓" : "✗"} ${id} ${text}`);
   }
   return {
@@ -70,18 +81,21 @@ export async function openRoom({ players = 4, names, outDir }) {
     state: () => api("/state"),
     /** Index of the player who holds `playerId`. */
     indexOf: (playerId) => seats.findIndex((s) => s.playerId === playerId),
-    async finish(name) {
+    /** Writes the report and closes the browser; exits the process unless `exit` is false. */
+    async finish(name, { exit = true } = {}) {
       const failed = results.filter((r) => !r.ok);
       writeFileSync(
         `${outDir}/${name}.json`,
-        `${JSON.stringify({ name, base: BASE, roomId, at: new Date().toISOString(), results, problems }, null, 2)}\n`,
+        `${JSON.stringify({ name, base: BASE, roomId, theme: theme ?? null, at: new Date().toISOString(), results, problems }, null, 2)}\n`,
       );
       console.log(
         `\n${name}: ${results.length - failed.length}/${results.length} checks ok, ${problems.length} page problems`,
       );
       for (const p of problems) console.log(`  ! ${p}`);
       await browser.close();
-      process.exit(failed.length > 0 || problems.length > 0 ? 1 : 0);
+      const bad = failed.length + problems.length;
+      if (exit) process.exit(bad > 0 ? 1 : 0);
+      return bad;
     },
   };
 }
