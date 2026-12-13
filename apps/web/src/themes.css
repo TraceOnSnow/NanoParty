@@ -1,0 +1,958 @@
+/*
+ * Interface themes, chosen per device in the lobby (see theme.ts). The default "party show" look is
+ * styles.css itself; each theme below re-colours it through the variables and re-shapes the shared
+ * pieces (buttons, boards, tags, chips, the room bar and tabs). Game-specific colours that matter
+ * for reading — card suits, team colours — are left alone.
+ */
+
+/* ---- the picker ---- */
+.theme-picker summary {
+  cursor: pointer;
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  white-space: normal;
+}
+.theme-option > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.theme-option.on {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.theme-swatch {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+[data-swatch="party"] {
+  background:
+    radial-gradient(#ff3d81 2px, transparent 2.5px) 0 0 / 10px 10px,
+    #ffd23f;
+}
+[data-swatch="arcade"] {
+  background: linear-gradient(135deg, #0b0a1a 50%, #ff3fb4 50% 62%, #24e2ff 62%);
+}
+[data-swatch="kraft"] {
+  background: linear-gradient(135deg, #b98d5c 52%, #fbf5e6 52% 78%, #c8432b 78%);
+}
+[data-swatch="mono"] {
+  background: linear-gradient(135deg, #ffffff 52%, #111111 52% 78%, #2346ff 78%);
+}
+[data-swatch="pocket"] {
+  background: linear-gradient(135deg, #dfeec0 40%, #a9c47f 40% 60%, #3e6b3a 60% 80%, #1d331b 80%);
+}
+
+/* =====================================================================
+   霓虹街机 · arcade: a dark cabinet, neon outlines, deep fills under light text.
+   ===================================================================== */
+:root[data-theme="arcade"] {
+  --bg: #0b0a1a;
+  --panel: #131128;
+  --panel-2: #1a1735;
+  --line: #3b3670;
+  /* Outlines and text on fills are light here; dark fills use --ink-fill. */
+  --ink: #d4d0ff;
+  --ink-fill: #07061a;
+  --text: #f1efff;
+  --muted: #aca6dd;
+  --accent: #9e1264;
+  --accent-ink: #ffffff;
+  --accent-text: #ff8fd2;
+  --good-text: #5cf2a8;
+  --ai-text: #7fd8ff;
+  --good: #19a868;
+  --bad: #ff6b85;
+  --ai: #2b8fd6;
+  --sky: #24e2ff;
+  --lime: #1d6b4c;
+  --glow: #ff3fb4;
+  --surface: #1f1b3f;
+  --hl: #3a2d63;
+  --bad-soft: #4a1832;
+  --good-soft: #12392b;
+  --cool-soft: #1c2657;
+  --quiet: #24213f;
+  --serif: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: dark;
+}
+[data-theme="arcade"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 120% 55% at 50% -12%, rgb(255 63 180 / 0.24), transparent 62%),
+    linear-gradient(rgb(36 226 255 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(36 226 255 / 0.07) 1px, transparent 1px);
+  background-size:
+    auto,
+    28px 28px,
+    28px 28px;
+  background-position: 0 0;
+}
+[data-theme="arcade"] :is(h1, h2) {
+  color: #ffffff;
+  font-weight: 800;
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0 6px var(--glow),
+    0 0 18px rgb(255 63 180 / 0.55);
+}
+[data-theme="arcade"] .question {
+  color: var(--text);
+  font-weight: 700;
+  text-shadow: none;
+}
+[data-theme="arcade"] :is(.cover-name, .room-bar > strong, .seven-card strong, .platter-rule strong) {
+  font-weight: 700;
+}
+[data-theme="arcade"] h3 {
+  color: var(--muted);
+}
+[data-theme="arcade"] button {
+  background: #16132f;
+  border: 1.5px solid #514ba8;
+  border-radius: 10px;
+  box-shadow: none;
+  color: var(--text);
+}
+[data-theme="arcade"] button:hover:not(:disabled) {
+  background: #211d48;
+  border-color: var(--sky);
+  box-shadow: 0 0 10px rgb(36 226 255 / 0.4);
+  transform: none;
+}
+[data-theme="arcade"] button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+[data-theme="arcade"] button:disabled {
+  background: #14122a;
+  border-color: #2e2a55;
+  color: #8b86b8;
+}
+[data-theme="arcade"] button.primary {
+  background: linear-gradient(180deg, #d81f8f, #a8126b);
+  border-color: #ff5cc0;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgb(255 63 180 / 0.5);
+}
+[data-theme="arcade"] button.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e8309f, #b8187a);
+  border-color: #ff8fd2;
+  box-shadow: 0 0 22px rgb(255 63 180 / 0.75);
+}
+[data-theme="arcade"] button.primary:disabled {
+  background: #14122a;
+  border-color: #2e2a55;
+  color: #8b86b8;
+  box-shadow: none;
+}
+[data-theme="arcade"] :is(input, textarea, select) {
+  background: #0e0c22;
+  border: 1.5px solid #514ba8;
+  color: var(--text);
+}
+[data-theme="arcade"] ::placeholder {
+  color: #8c86c2;
+}
+[data-theme="arcade"] .tag {
+  background: rgb(92 242 168 / 0.08);
+  border: 1.5px solid #5cf2a8;
+  color: #5cf2a8;
+}
+[data-theme="arcade"] .tag.timer {
+  background: #07061a;
+  border-color: var(--sky);
+  color: var(--sky);
+  text-shadow: 0 0 6px rgb(36 226 255 / 0.7);
+}
+[data-theme="arcade"] .tag.timer.urgent {
+  background: var(--accent);
+  border-color: #ff8fd2;
+  color: #ffffff;
+}
+[data-theme="arcade"] :is(.card, .notice) {
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+[data-theme="arcade"] .game {
+  background: var(--panel-2);
+  border: 1.5px solid rgb(36 226 255 / 0.45);
+  box-shadow:
+    0 0 0 1px rgb(255 63 180 / 0.18),
+    0 0 32px rgb(36 226 255 / 0.14);
+}
+[data-theme="arcade"] .room-bar {
+  background: #07061a;
+  border-bottom: 1px solid rgb(255 63 180 / 0.6);
+  box-shadow: 0 0 18px rgb(255 63 180 / 0.25);
+}
+[data-theme="arcade"] .room-bar > strong {
+  color: var(--sky);
+  text-shadow: 0 0 8px rgb(36 226 255 / 0.7);
+}
+[data-theme="arcade"] .room-bar .tag {
+  background: transparent;
+  border-color: var(--glow);
+  color: #ff8fd2;
+}
+[data-theme="arcade"] .room-bar button {
+  color: var(--text);
+}
+[data-theme="arcade"] .side-panel {
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+[data-theme="arcade"] .chip {
+  background: transparent;
+  border: 1.5px solid var(--line);
+  color: var(--text);
+}
+[data-theme="arcade"] .chip.waiting {
+  border-style: dashed;
+  color: var(--muted);
+}
+[data-theme="arcade"] .chip.done {
+  background: rgb(25 168 104 / 0.18);
+  border-color: #19a868;
+  color: #5cf2a8;
+}
+[data-theme="arcade"] .chip.turn {
+  background: var(--accent);
+  border-color: #ff8fd2;
+  color: #ffffff;
+}
+[data-theme="arcade"] .room-tabs {
+  background: #07061a;
+  border-top: 1px solid var(--line);
+}
+[data-theme="arcade"] .room-tabs button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+[data-theme="arcade"] .room-tabs button.on {
+  background: none;
+  color: #ff8fd2;
+  box-shadow: inset 0 -3px 0 var(--glow);
+}
+[data-theme="arcade"] .badge {
+  background: var(--glow);
+  color: #07061a;
+}
+[data-theme="arcade"] .game-tile {
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  border-left: 6px solid hsl(var(--hue) 90% 62%);
+  box-shadow: none;
+  transform: none;
+}
+[data-theme="arcade"] .game-tile .cover-glyph {
+  color: hsl(var(--hue) 90% 65% / 0.2);
+}
+[data-theme="arcade"] .game-tile .cover-name {
+  color: var(--text);
+}
+[data-theme="arcade"] .game-tile.chosen {
+  background: hsl(var(--hue) 45% 22%);
+  border-color: hsl(var(--hue) 90% 62%);
+  box-shadow: 0 0 14px hsl(var(--hue) 90% 62% / 0.4);
+}
+[data-theme="arcade"] .shelf-tab.on {
+  background: var(--accent);
+  border-color: #ff8fd2;
+  color: #ffffff;
+}
+[data-theme="arcade"] .avatar {
+  background: hsl(var(--hue, 200) 55% 30%);
+}
+[data-theme="arcade"] .results th {
+  color: var(--sky);
+}
+[data-theme="arcade"] .results td {
+  border-bottom-color: var(--line);
+}
+[data-theme="arcade"] .banner.error {
+  color: #ffd6df;
+  border-color: var(--bad);
+}
+[data-theme="arcade"] :is(.raw-scores, .main-panel > .muted) {
+  background: rgb(26 23 53 / 0.85);
+  color: var(--text);
+}
+[data-theme="arcade"] .pseat.turn {
+  outline-color: var(--glow);
+}
+/* Game pieces painted in fixed light colours keep dark lettering. */
+[data-theme="arcade"] :is(.clover-clue strong, .clover-clue input, .clover-card .edge) {
+  color: #14112b;
+}
+[data-theme="arcade"] .clover-clue input::placeholder {
+  color: rgb(20 17 43 / 0.6);
+}
+[data-theme="arcade"] .clover-board {
+  background: #123a24;
+}
+[data-theme="arcade"] .chip.banned {
+  color: #ff9aae;
+}
+[data-theme="arcade"] .meld-tile.wild {
+  color: #dcb4ff;
+}
+[data-theme="arcade"] .card-face.suit-red strong {
+  color: #ff8a7d;
+}
+[data-theme="arcade"] .card-face.suit-blue strong {
+  color: #8fb3ff;
+}
+[data-theme="arcade"] .card-face.suit-green strong {
+  color: #6fe0a0;
+}
+
+/* =====================================================================
+   牛皮纸桌游 · kraft: a cardboard table, cream cards, a red rubber stamp.
+   ===================================================================== */
+:root[data-theme="kraft"] {
+  --bg: #b98d5c;
+  --panel: #f3e7cf;
+  --panel-2: #fbf5e6;
+  --line: #d6c29c;
+  --ink: #3a2616;
+  --ink-fill: #3a2616;
+  --text: #2e1f12;
+  --muted: #6b5236;
+  --accent: #c8432b;
+  --accent-ink: #fff8ec;
+  --accent-text: #a8321d;
+  --good-text: #2f6b33;
+  --ai-text: #285c8a;
+  --good: #4f8a45;
+  --bad: #b3261e;
+  --ai: #3c7bb5;
+  --sky: #3c7bb5;
+  --lime: #e6cc76;
+  --surface: #fffaf0;
+  --hl: #f6e3a6;
+  --bad-soft: #f3d3c6;
+  --good-soft: #dcead0;
+  --cool-soft: #dfe6ee;
+  --quiet: #ebe1cc;
+  --r: 8px;
+  --r-s: 5px;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+}
+[data-theme="kraft"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 25% 10%, rgb(255 236 200 / 0.28), transparent 65%),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(25deg, rgb(60 35 10 / 0.07) 0 1px, transparent 1px 9px);
+  background-size: auto;
+  background-position: 0 0;
+}
+[data-theme="kraft"] :is(h1, h2) {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.5);
+}
+[data-theme="kraft"] .lobby > h2,
+[data-theme="kraft"] .lobby-head h2 {
+  color: var(--text);
+  text-shadow: 0 1px 0 rgb(255 240 210 / 0.45);
+}
+[data-theme="kraft"] .question {
+  font-weight: 700;
+}
+[data-theme="kraft"] :is(.cover-name, .room-bar > strong, .seven-card strong, .platter-rule strong) {
+  font-weight: 700;
+}
+[data-theme="kraft"] button {
+  background: var(--panel-2);
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 rgb(58 38 22 / 0.85);
+}
+[data-theme="kraft"] button:hover:not(:disabled) {
+  background: #fff3d6;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 rgb(58 38 22 / 0.85);
+}
+[data-theme="kraft"] button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+[data-theme="kraft"] button:disabled {
+  background: #ece1c9;
+  border-color: #b9a27c;
+  color: #6f5a3f;
+  box-shadow: none;
+}
+[data-theme="kraft"] button.primary {
+  background: var(--accent);
+  border-color: #6e1f12;
+  color: #fff8ec;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+[data-theme="kraft"] button.primary:hover:not(:disabled) {
+  background: #d24e35;
+}
+[data-theme="kraft"] button.primary:disabled {
+  background: #ece1c9;
+  color: #6f5a3f;
+}
+[data-theme="kraft"] :is(input, textarea, select) {
+  background: #fffdf7;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+}
+[data-theme="kraft"] .tag {
+  background: var(--lime);
+  border: 1px solid #7a5a2c;
+  border-radius: 3px;
+  color: var(--ink);
+}
+[data-theme="kraft"] .tag.timer {
+  background: #fffaf0;
+  border: 1.5px solid var(--accent-text);
+  color: var(--accent-text);
+}
+[data-theme="kraft"] .tag.timer.urgent {
+  background: var(--accent);
+  color: #fff8ec;
+}
+[data-theme="kraft"] :is(.card, .notice) {
+  background: var(--panel-2);
+  border: 1.5px solid #8a6a45;
+  border-radius: 8px;
+  box-shadow: 3px 4px 0 rgb(58 38 22 / 0.28);
+}
+[data-theme="kraft"] .game {
+  background-color: var(--panel-2);
+  background-image: repeating-linear-gradient(transparent 0 31px, rgb(140 110 70 / 0.08) 31px 32px);
+  border: 1.5px solid #8a6a45;
+  border-radius: 10px;
+  box-shadow:
+    4px 6px 0 rgb(58 38 22 / 0.3),
+    inset 0 0 0 5px rgb(255 255 255 / 0.35);
+}
+[data-theme="kraft"] .room-bar {
+  background: #3a2616;
+  border-bottom: 3px double #c9a46b;
+  color: #f6ead2;
+}
+[data-theme="kraft"] .room-bar > strong {
+  color: #f6e3a6;
+}
+[data-theme="kraft"] .room-bar .tag {
+  background: var(--accent);
+  border-color: #f6e3a6;
+  color: #fff8ec;
+}
+[data-theme="kraft"] .room-bar button {
+  color: var(--ink);
+  box-shadow: none;
+}
+[data-theme="kraft"] .side-panel {
+  background: var(--panel);
+  border-left: 2px solid var(--ink);
+}
+[data-theme="kraft"] .chip {
+  background: #fffaf0;
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  color: var(--ink);
+}
+[data-theme="kraft"] .chip.done {
+  background: var(--good-soft);
+  border-color: var(--good-text);
+  color: #234f26;
+}
+[data-theme="kraft"] .chip.turn {
+  background: var(--accent);
+  color: #fff8ec;
+}
+[data-theme="kraft"] .room-tabs {
+  background: var(--panel);
+  border-top: 2px solid var(--ink);
+}
+[data-theme="kraft"] .room-tabs button.on {
+  background: var(--ink);
+  color: #f6e3a6;
+}
+[data-theme="kraft"] .badge {
+  background: var(--accent);
+  color: #fff8ec;
+}
+[data-theme="kraft"] .game-tile {
+  background: var(--panel-2);
+  border: 1.5px solid #8a6a45;
+  border-left: 8px solid hsl(var(--hue) 45% 40%);
+  box-shadow: 2px 3px 0 rgb(58 38 22 / 0.3);
+}
+[data-theme="kraft"] .game-tile .cover-glyph {
+  color: hsl(var(--hue) 40% 38% / 0.16);
+}
+[data-theme="kraft"] .game-tile.chosen {
+  background: hsl(var(--hue) 50% 86%);
+}
+[data-theme="kraft"] .shelf-tab {
+  border-radius: 4px;
+}
+[data-theme="kraft"] .shelf-tab.on {
+  color: #f6e3a6;
+}
+[data-theme="kraft"] .avatar {
+  background: hsl(var(--hue, 200) 45% 80%);
+}
+[data-theme="kraft"] .results th {
+  color: #f6ead2;
+}
+[data-theme="kraft"] :is(.raw-scores, .main-panel > .muted, .lobby-section, .lobby > .muted) {
+  color: var(--ink);
+}
+[data-theme="kraft"] :is(.raw-scores, .main-panel > .muted) {
+  background: rgb(255 250 240 / 0.85);
+}
+[data-theme="kraft"] .lobby-section,
+[data-theme="kraft"] .shelf-name {
+  color: var(--text);
+}
+
+/* =====================================================================
+   极简黑白 · mono: white paper, black type, one electric blue.
+   ===================================================================== */
+:root[data-theme="mono"] {
+  --bg: #f4f4f1;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --line: #dcdcd6;
+  --ink: #111111;
+  --ink-fill: #111111;
+  --text: #111111;
+  --muted: #5d5d58;
+  --accent: #2346ff;
+  --accent-ink: #ffffff;
+  --accent-text: #1f3fe0;
+  --good-text: #0f6e3c;
+  --ai-text: #1f3fe0;
+  --good: #1f9d57;
+  --bad: #d22a1e;
+  --ai: #2346ff;
+  --sky: #2346ff;
+  --lime: #e6eaff;
+  --surface: #ffffff;
+  --hl: #e8ecff;
+  --bad-soft: #fde4e1;
+  --good-soft: #e2f3e8;
+  --cool-soft: #eef0ff;
+  --quiet: #efefec;
+  --r: 12px;
+  --r-s: 6px;
+  --serif: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+[data-theme="mono"] body {
+  background-color: var(--bg);
+  background-image: none;
+}
+[data-theme="mono"] :is(h1, h2) {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+[data-theme="mono"] :is(.question, .cover-name, .room-bar > strong, .seven-card strong, .platter-rule strong) {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-theme="mono"] button {
+  background: #ffffff;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: none;
+  font-weight: 600;
+}
+[data-theme="mono"] button:hover:not(:disabled) {
+  background: #f0f0ed;
+  border-color: var(--ink);
+  transform: none;
+  box-shadow: none;
+}
+[data-theme="mono"] button:active:not(:disabled) {
+  background: #333333;
+  transform: none;
+}
+[data-theme="mono"] button:disabled {
+  background: #f0f0ed;
+  border-color: #cfcfca;
+  color: #6a6a65;
+}
+[data-theme="mono"] button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+[data-theme="mono"] button.primary:hover:not(:disabled) {
+  background: #1a36d6;
+  border-color: #1a36d6;
+}
+[data-theme="mono"] button.primary:disabled {
+  background: #f0f0ed;
+  border-color: #cfcfca;
+  color: #6a6a65;
+}
+[data-theme="mono"] :is(input, textarea, select) {
+  background: #ffffff;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+}
+[data-theme="mono"] :is(input, textarea, button):focus-visible {
+  outline: 2px solid var(--accent);
+}
+[data-theme="mono"] .tag {
+  background: var(--ink);
+  border: 0;
+  color: #ffffff;
+  font-weight: 600;
+}
+[data-theme="mono"] .tag.timer {
+  background: #ffffff;
+  border: 1.5px solid var(--accent);
+  color: var(--accent-text);
+}
+[data-theme="mono"] .tag.timer.urgent {
+  background: var(--accent);
+  color: #ffffff;
+  animation: none;
+}
+[data-theme="mono"] .tag.warn {
+  background: var(--bad);
+}
+[data-theme="mono"] :is(.card, .notice) {
+  background: #ffffff;
+  border: 1px solid #e0e0da;
+  border-radius: 12px;
+  box-shadow: none;
+}
+[data-theme="mono"] .game {
+  border: 1px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: none;
+}
+[data-theme="mono"] .room-bar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+}
+[data-theme="mono"] .room-bar > strong {
+  color: var(--ink);
+}
+[data-theme="mono"] .room-bar .tag {
+  background: var(--accent);
+  color: #ffffff;
+}
+[data-theme="mono"] .side-panel {
+  background: #ffffff;
+  border-left: 1px solid var(--ink);
+}
+[data-theme="mono"] .chip {
+  background: #ffffff;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-theme="mono"] .chip.waiting {
+  border-style: dashed;
+  border-color: #8f8f8a;
+  color: var(--muted);
+}
+[data-theme="mono"] .chip.done {
+  background: var(--ink);
+  color: #ffffff;
+}
+[data-theme="mono"] .chip.turn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  animation: none;
+}
+[data-theme="mono"] .room-tabs {
+  background: #ffffff;
+  border-top: 1px solid var(--ink);
+}
+[data-theme="mono"] .room-tabs button.on {
+  background: var(--ink);
+  color: #ffffff;
+}
+[data-theme="mono"] .badge {
+  background: var(--accent);
+  color: #ffffff;
+}
+[data-theme="mono"] .game-tile {
+  background: #ffffff;
+  border: 1px solid #dcdcd6;
+  border-left: 4px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: none;
+  transform: none;
+}
+[data-theme="mono"] .game-tile .cover-glyph {
+  color: rgb(0 0 0 / 0.06);
+}
+[data-theme="mono"] .game-tile.chosen {
+  background: var(--cool-soft);
+  border-color: var(--accent);
+  border-left-color: var(--accent);
+}
+[data-theme="mono"] .avatar {
+  background: hsl(var(--hue, 200) 18% 92%);
+  border-width: 1.5px;
+}
+[data-theme="mono"] :is(.raw-scores, .main-panel > .muted) {
+  background: #ffffff;
+  border: 1px solid #e0e0da;
+}
+[data-theme="mono"] :is(.main-panel > *, .chip.turn) {
+  animation: none;
+}
+
+/* =====================================================================
+   像素掌机 · pocket: a grey handheld shell around a four-green screen.
+   ===================================================================== */
+:root[data-theme="pocket"] {
+  --bg: #c9c4b8;
+  --panel: #c9dca3;
+  --panel-2: #dfeec0;
+  --line: #7a9a5a;
+  --ink: #1d331b;
+  --ink-fill: #1d331b;
+  --text: #1d331b;
+  --muted: #3a5230;
+  --accent: #9c2b5e;
+  --accent-ink: #fff4e8;
+  --accent-text: #8a1f50;
+  --good-text: #1d5a22;
+  --ai-text: #24497a;
+  --good: #3e7a3a;
+  --bad: #a3242c;
+  --ai: #2f5f9a;
+  --sky: #2f5f9a;
+  --lime: #a9c47f;
+  --surface: #e8f3cf;
+  --hl: #c3dc8c;
+  --bad-soft: #e6c9c0;
+  --good-soft: #cfe3a8;
+  --cool-soft: #cfe0d8;
+  --quiet: #d3dfb8;
+  --r: 0px;
+  --r-s: 0px;
+  --serif: ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+}
+[data-theme="pocket"] body {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgb(0 0 0 / 0.09) 1px, transparent 1.5px);
+  background-size: 6px 6px;
+  background-position: 0 0;
+}
+[data-theme="pocket"] :is(h1, h2) {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  -webkit-text-stroke: 0;
+  text-shadow: 2px 2px 0 var(--lime);
+}
+[data-theme="pocket"] .lobby > h2,
+[data-theme="pocket"] .lobby-head h2 {
+  text-shadow: 2px 2px 0 #f2efe6;
+}
+[data-theme="pocket"] :is(.question, .cover-name, .room-bar > strong, .seven-card strong, .platter-rule strong) {
+  font-weight: 700;
+}
+[data-theme="pocket"] button {
+  background: var(--panel-2);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink);
+  font-weight: 700;
+}
+[data-theme="pocket"] button:hover:not(:disabled) {
+  background: var(--panel);
+  border-color: var(--ink);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+[data-theme="pocket"] button:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+[data-theme="pocket"] button:disabled {
+  background: #cdd3bd;
+  border-color: #6b7a62;
+  color: #44523c;
+  box-shadow: none;
+}
+[data-theme="pocket"] button.primary {
+  background: var(--accent);
+  color: #fff4e8;
+  letter-spacing: 0.1em;
+}
+[data-theme="pocket"] button.primary:hover:not(:disabled) {
+  background: #b23a70;
+}
+[data-theme="pocket"] button.primary:disabled {
+  background: #cdd3bd;
+  color: #44523c;
+}
+[data-theme="pocket"] :is(input, textarea, select) {
+  background: #eef6da;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+}
+[data-theme="pocket"] :is(input, textarea, button):focus-visible {
+  outline: 3px dashed var(--accent);
+  outline-offset: 3px;
+}
+[data-theme="pocket"] .tag {
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+}
+[data-theme="pocket"] .tag.timer {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--hl);
+}
+[data-theme="pocket"] .tag.timer.urgent {
+  background: var(--accent);
+  color: #fff4e8;
+}
+[data-theme="pocket"] :is(.card, .notice) {
+  background: var(--panel-2);
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+[data-theme="pocket"] .game {
+  background-color: var(--panel-2);
+  background-image: repeating-linear-gradient(0deg, rgb(29 51 27 / 0.045) 0 1px, transparent 1px 3px);
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  box-shadow:
+    0 0 0 6px #8c877c,
+    6px 6px 0 6px #5b574f;
+}
+[data-theme="pocket"] .room-bar {
+  background: #5b574f;
+  border-bottom: 4px solid var(--ink);
+  color: var(--panel-2);
+}
+[data-theme="pocket"] .room-bar > strong {
+  color: var(--hl);
+}
+[data-theme="pocket"] .room-bar .tag {
+  background: var(--accent);
+  border-color: var(--panel-2);
+  color: #fff4e8;
+}
+[data-theme="pocket"] .room-bar button {
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+[data-theme="pocket"] .side-panel {
+  background: var(--panel);
+  border-left: 4px solid var(--ink);
+}
+[data-theme="pocket"] .chip {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  color: var(--ink);
+}
+[data-theme="pocket"] .chip.done {
+  background: var(--lime);
+}
+[data-theme="pocket"] .chip.turn {
+  background: var(--accent);
+  color: #fff4e8;
+}
+[data-theme="pocket"] .room-tabs {
+  background: #5b574f;
+  border-top: 4px solid var(--ink);
+}
+[data-theme="pocket"] .room-tabs button {
+  color: var(--panel-2);
+  font-family: var(--serif);
+}
+[data-theme="pocket"] .room-tabs button.on {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+[data-theme="pocket"] .badge {
+  background: var(--accent);
+  border-radius: 0;
+  color: #fff4e8;
+}
+[data-theme="pocket"] .game-tile {
+  background: var(--panel-2);
+  border: 3px solid var(--ink);
+  border-left: 10px solid hsl(var(--hue) 30% 36%);
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: none;
+}
+[data-theme="pocket"] .game-tile .cover-glyph {
+  color: rgb(29 51 27 / 0.14);
+}
+[data-theme="pocket"] .game-tile.chosen {
+  background: var(--lime);
+}
+[data-theme="pocket"] .shelf-tab.on {
+  color: var(--hl);
+}
+[data-theme="pocket"] .avatar {
+  border-radius: 0;
+  background: hsl(var(--hue, 200) 25% 78%);
+}
+[data-theme="pocket"] .results th {
+  color: var(--hl);
+}
+[data-theme="pocket"] :is(.raw-scores, .main-panel > .muted) {
+  border-radius: 0;
+  background: rgb(223 238 192 / 0.9);
+}
+[data-theme="pocket"] .lobby-section,
+[data-theme="pocket"] .shelf-name {
+  color: var(--ink);
+}
+
+/* ---- shared by every theme: the phone tab switcher is a flat strip, not a row of buttons ---- */
+[data-theme] .room-tabs button:not(.on) {
+  background: none;
+}
+[data-theme] .room-tabs button {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}

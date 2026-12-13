@@ -2,6 +2,7 @@ import { type Ack, type Command, GAME_CATEGORIES, type GameMeta, type RoomView }
 import { useEffect, useState } from "react";
 import { PartyCard, RecapView } from "./Party.tsx";
 import { AdjustmentCard, ManualAdjust } from "./Settlement.tsx";
+import { ThemePicker } from "./ThemePicker.tsx";
 
 interface Props {
   view: RoomView;
@@ -113,6 +114,7 @@ export function Lobby({ view, command }: Props) {
 
       <h2 className="lobby-section">派对与房间</h2>
       <PartyCard view={view} command={command} onOpenRecap={setRecap} />
+      <ThemePicker />
       {inviteUrl && (
         <div className="card invite">
           <div>
