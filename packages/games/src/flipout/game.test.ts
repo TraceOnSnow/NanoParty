@@ -77,9 +77,10 @@ describe("flipout", () => {
     // their only card was stolen or discarded. What must hold is that no card went missing.
     expect(Object.keys(s.cards)).toEqual(["a", "b", "c"]);
     const wire = t.wire("a");
-    expect(wire).not.toContain('"deck"');
-    expect(wire).not.toContain('"discard"');
-    expect(wire).not.toContain('"tasks"');
+    // Look for the piles as keys: "discard" is also the public log name of a discard action.
+    expect(wire).not.toContain('"deck":');
+    expect(wire).not.toContain('"discard":');
+    expect(wire).not.toContain('"tasks":');
     expect(t.view("a")).toEqual(t.view("b"));
   });
 
