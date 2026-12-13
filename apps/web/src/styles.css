@@ -5546,4 +5546,8 @@ button.meld-tile {
     padding: 8px 0 10px;
     background: var(--panel-2);
   }
+  /* While typing, the keyboard needs the room more than the tab switcher does. */
+  .room:has(:is(textarea, input:not([type="range"], [type="checkbox"], [type="radio"])):focus) .room-tabs {
+    display: none;
+  }
 }
