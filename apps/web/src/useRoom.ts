@@ -34,14 +34,26 @@ export function useRoom(roomId: string, sessionToken: string | null): RoomConnec
     let closed = false;
     let attempt = 0;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let waiting = false;
 
     const scheduleRetry = () => {
       if (closed) return;
       setStatus("reconnecting");
+      waiting = true;
       retry = setTimeout(connect, Math.min(8000, 500 * 2 ** attempt++));
     };
+    // Back on the network or back in the foreground (a phone that was locked): try now instead of
+    // sitting out the rest of the back-off.
+    const wake = () => {
+      if (!waiting || closed || document.visibilityState !== "visible") return;
+      clearTimeout(retry);
+      void connect();
+    };
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", wake);
 
     async function connect() {
+      waiting = false;
       try {
         const room = await new Client(REALTIME_URL).joinOrCreate("party", { partyId: roomId, token: sessionToken });
         if (closed) return void room.leave();
@@ -73,6 +85,8 @@ export function useRoom(roomId: string, sessionToken: string | null): RoomConnec
     return () => {
       closed = true;
       clearTimeout(retry);
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", wake);
       roomRef.current?.leave();
       roomRef.current = null;
     };
