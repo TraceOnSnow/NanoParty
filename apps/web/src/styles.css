@@ -5525,3 +5525,15 @@ button.meld-tile {
   font-size: 15px;
   color: var(--muted);
 }
+
+/* ---- phones: reach and readability ---- */
+@media (max-width: 760px) {
+  /* The host's "next" button stays reachable at the bottom while the board is scrolled. */
+  .game > .host-row:has(> button.primary) {
+    position: sticky;
+    bottom: calc(-1 * var(--main-pad, 0px));
+    z-index: 4;
+    padding: 8px 0 10px;
+    background: var(--panel-2);
+  }
+}
