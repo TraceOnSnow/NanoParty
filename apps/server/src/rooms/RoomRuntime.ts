@@ -89,6 +89,8 @@ export interface RuntimeDeps {
   gameNotes?: Record<string, { alias?: string; note?: string }>;
   now?: () => number;
   random?: () => number;
+  /** How long the host may be away before the room passes to the next player online (default 3 minutes). */
+  hostAwayMs?: number;
   /** Invite link lifetime (hours, 0 = never expires; default 24) and the optional direct entry origin. */
   invites?: { ttlHours?: number; directOrigin?: string };
 }
@@ -141,6 +143,7 @@ const toChatLine = (m: ChatMessageView): ChatLine => ({
   text: m.text,
 });
 const MAX_CACHED_COMMANDS = 500;
+const HOST_AWAY_MS = 3 * 60_000;
 
 export class RoomRuntime implements AgentRoomPort {
   private queue: Promise<unknown> = Promise.resolve();
@@ -158,6 +161,9 @@ export class RoomRuntime implements AgentRoomPort {
   private suggestion: { gameId: string; reason: string } | null = null;
   private aiStatus: AiStatus;
   private timer: NodeJS.Timeout | null = null;
+  /** Since when the host has had no connection (from load, if they have not connected since). */
+  private hostAwaySince: number | null = null;
+  private hostTimer: NodeJS.Timeout | null = null;
   private readonly commandResults = new Map<string, Promise<Ack>>();
   private readonly chatLimiter = new RateLimiter(8, 10_000);
   private disposed = false;
@@ -195,6 +201,7 @@ export class RoomRuntime implements AgentRoomPort {
     private sessionId: string,
   ) {
     this.aiStatus = deps.agent.initialStatus();
+    this.hostAwaySince = this.now();
   }
 
   // ---------------------------------------------------------------- loading
@@ -375,6 +382,7 @@ export class RoomRuntime implements AgentRoomPort {
   dispose() {
     this.disposed = true;
     if (this.timer) clearTimeout(this.timer);
+    if (this.hostTimer) clearTimeout(this.hostTimer);
   }
 
   // ------------------------------------------------------------ connections
@@ -409,15 +417,66 @@ export class RoomRuntime implements AgentRoomPort {
     const connId = this.nextConnId++;
     this.connections.set(connId, { playerId, send, close });
     send(MSG.chatHistory, this.chat.slice(-CHAT_HISTORY_SENT));
+    this.watchHost();
     this.broadcast();
     return () => {
-      if (this.connections.delete(connId)) this.broadcast();
+      if (!this.connections.delete(connId)) return;
+      this.watchHost();
+      this.broadcast();
     };
   }
 
   private isConnected(playerId: PlayerId): boolean {
     for (const c of this.connections.values()) if (c.playerId === playerId) return true;
     return false;
+  }
+
+  /** The first member online after the host, in the order they joined. */
+  private nextHost(): PlayerId | null {
+    const order = [...this.members.keys()];
+    const from = order.indexOf(this.hostPlayerId);
+    for (let i = 1; i < order.length; i++) {
+      const id = order[(from + i) % order.length] as PlayerId;
+      if (id !== this.hostPlayerId && this.isConnected(id)) return id;
+    }
+    return null;
+  }
+
+  /**
+   * A host who stays away holds up every game that waits for them. After `hostAwayMs` without a
+   * connection, the room passes to the next player online; the new host can hand it back.
+   */
+  private watchHost() {
+    if (this.disposed) return;
+    if (this.isConnected(this.hostPlayerId)) {
+      this.hostAwaySince = null;
+      if (this.hostTimer) clearTimeout(this.hostTimer);
+      this.hostTimer = null;
+      return;
+    }
+    this.hostAwaySince ??= this.now();
+    if (this.hostTimer || !this.nextHost()) return;
+    const wait = this.hostAwaySince + (this.deps.hostAwayMs ?? HOST_AWAY_MS) - this.now();
+    this.hostTimer = setTimeout(
+      () => {
+        this.hostTimer = null;
+        this.exclusive(() => this.passHost()).catch((err) =>
+          console.error(`[room ${this.roomId}] host hand-over failed:`, describeError(err)),
+        );
+      },
+      Math.max(0, wait),
+    );
+    this.hostTimer.unref?.();
+  }
+
+  private async passHost() {
+    if (this.disposed || this.isConnected(this.hostPlayerId) || this.hostAwaySince === null) return;
+    if (this.now() - this.hostAwaySince < (this.deps.hostAwayMs ?? HOST_AWAY_MS)) return this.watchHost();
+    const heir = this.nextHost();
+    if (!heir) return;
+    const away = this.nameOf(this.hostPlayerId);
+    this.logEvent("room.hostAway", heir, { from: this.hostPlayerId });
+    await this.setHost(heir, `${away} 掉线了，${this.nameOf(heir)} 现在是房主。`);
   }
 
   // ------------------------------------------------------------------- chat
@@ -1349,14 +1408,16 @@ export class RoomRuntime implements AgentRoomPort {
   }
 
   /** Makes another member the host. Used by the host (transfer) and by the instance admin (recovery). */
-  async setHost(playerId: PlayerId): Promise<Ack> {
+  async setHost(playerId: PlayerId, notice?: string): Promise<Ack> {
     const target = this.members.get(playerId);
     if (!target) return { ok: false, error: "该成员不在房间里" };
     if (playerId === this.hostPlayerId) return { ok: true };
     await this.deps.db.update(rooms).set({ hostPlayerId: playerId }).where(eq(rooms.id, this.roomId));
     this.hostPlayerId = playerId;
+    this.hostAwaySince = null;
+    this.watchHost();
     this.logEvent("room.host", playerId);
-    await this.appendChat({ kind: "system" }, `${target.nickname} 现在是房主。`);
+    await this.appendChat({ kind: "system" }, notice ?? `${target.nickname} 现在是房主。`);
     this.broadcast();
     return { ok: true };
   }
