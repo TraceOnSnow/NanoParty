@@ -1,0 +1,28 @@
+{
+  "name": "roombar-mono",
+  "base": "http://127.0.0.1:3199",
+  "roomId": "room_me4Ndalrd0t4",
+  "theme": "mono",
+  "at": "2026-12-14T20:44:33.760Z",
+  "results": [
+    {
+      "id": "RB-01",
+      "text": "［mono］大厅：房间名完整显示",
+      "ok": true,
+      "evidence": "RB-01-1.png"
+    },
+    {
+      "id": "RB-02",
+      "text": "［mono］游戏中（房主）：顶栏没有被截断的东西",
+      "ok": true,
+      "evidence": "RB-02-1.png"
+    },
+    {
+      "id": "RB-02",
+      "text": "［mono］游戏中（玩家）：顶栏没有被截断的东西",
+      "ok": true,
+      "evidence": "RB-02-2.png"
+    }
+  ],
+  "problems": []
+}

@@ -76,7 +76,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
   return (
     <div className={`room tab-${tab}`}>
       <TestBar roomId={roomId} me={view.me.playerId} />
-      <header className="room-bar">
+      <header className={`room-bar${gameMeta ? " in-game" : ""}`}>
         <strong>{view.room.name}</strong>
         {gameMeta && (
           <button type="button" className="tag room-game" onClick={() => setSheet("rules")}>

@@ -5685,15 +5685,23 @@ button.meld-tile {
   max-width: 100%;
 }
 @media (max-width: 760px) {
-  /* The room name gives way before the host's buttons push the bar onto a second line. */
+  /* One line in a game: the game's name leads and the room's name steps aside, so nothing is
+     cut. In the lobby the room's name has the bar to itself and wraps if it is long. */
   .room-bar {
     flex-wrap: nowrap;
   }
   .room-bar > strong {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 18px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .room-bar.in-game > strong {
+    display: none;
+  }
+  .room-bar.in-game .room-game {
+    margin-left: 0;
+    min-width: 0;
   }
   /* The host's "next" button stays reachable at the bottom while the board is scrolled. */
   .game > .host-row:has(> button.primary) {
