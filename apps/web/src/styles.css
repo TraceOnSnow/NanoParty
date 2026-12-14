@@ -5429,6 +5429,24 @@ button.meld-tile {
   flex-direction: column;
   gap: 6px;
 }
+/* Your rack and your turn's buttons, kept together. On a phone they stay at the bottom of the
+   screen while the table above grows and scrolls. */
+.meld-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (max-width: 760px) {
+  .meld-dock {
+    position: sticky;
+    bottom: calc(-1 * var(--main-pad, 0px));
+    z-index: 4;
+    margin: 0 calc(-1 * var(--main-pad, 0px));
+    padding: 10px var(--main-pad, 0px) 12px;
+    background: var(--panel-2);
+    border-top: 1px solid var(--line);
+  }
+}
 .meld-hand {
   display: flex;
   flex-wrap: wrap;
