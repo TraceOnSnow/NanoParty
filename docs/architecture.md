@@ -101,7 +101,7 @@
 
 需求见 `NanoParty_VNext_PRD_v1.1.md`，验收见 `../reports/vnext-acceptance.md`。
 
-**派对与计分。** `party_sessions.scoring` 区分 `raw-v1`（VNext 之前建的派对，原始分直接累加）和 `rank-v1`。`rank-v1` 下游戏结束（或房主「结束并结算」）后 segment 进入 `settling`：`rooms/party.ts` 用 `packages/shared/src/scoring.ts` 的名次表算出预计奖励，房主确认后在一个事务里写 `party_points`（`seg:<id>:rank:<player>`）并把快照存进 `segments.settlement`。调分方案存在 `adjustments`（pending / approved / cancelled / replaced / expired），批准时写 `adj:<id>:<player>`；对已结算游戏的调整记为 `correction`。结束派对把当前会话标为 ended 并开一条新的 `rank-v1` 会话；回顾（`rooms/recap.ts`）只读流水、结算快照和事件日志，AI 总结是会话上单独的一段文本，后台生成、可重试。
+**派对与计分。** `party_sessions.scoring` 区分 `raw-v1`（VNext 之前建的派对，原始分直接累加）和 `rank-v1`。`rank-v1` 下游戏结束（或房主「结束并结算」）后 segment 进入 `settling`。若房主在终局结果页用顶栏「结束并结算」，运行时先替房主执行游戏的 `closingAction`（终局那一步，有的游戏在这一步才给赢家记分），再按正常结束结算。之后`rooms/party.ts` 用 `packages/shared/src/scoring.ts` 的名次表算出预计奖励，房主确认后在一个事务里写 `party_points`（`seg:<id>:rank:<player>`）并把快照存进 `segments.settlement`。调分方案存在 `adjustments`（pending / approved / cancelled / replaced / expired），批准时写 `adj:<id>:<player>`；对已结算游戏的调整记为 `correction`。结束派对把当前会话标为 ended 并开一条新的 `rank-v1` 会话；回顾（`rooms/recap.ts`）只读流水、结算快照和事件日志，AI 总结是会话上单独的一段文本，后台生成、可重试。
 
 **候选历史。** `candidate_history` 按（派对, 内容）记录出现过的候选及其状态（shown / used / skipped）、来源和「谁看过」。运行时在 `ctx.peekContent(count, viewers)` 和 `ctx.consumeContent` 时记录，并通过 `ctx.history` 交给游戏；`pick.ts` 据此提供「历史候选」。AI 写的题只有在选题中且请求来自题主（或房主、或大家一起走的流程）时才替换当前候选，否则进历史。
 

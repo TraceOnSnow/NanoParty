@@ -540,6 +540,23 @@ export class RoomRuntime implements AgentRoomPort {
         // Legacy parties have no settlement step: ending early simply closes the game.
         const settleNow = (command.mode ?? "settle") === "settle" && this.scoring === "rank-v1";
         if (settleNow) {
+          // On a game's final results screen, take the host's own closing step first, so the
+          // points the game hands out in that step are settled instead of lost.
+          const closing = seg.module.closingAction?.(seg.state);
+          if (closing) {
+            const made = this.makeContext(seg);
+            const result = seg.module.apply(
+              structuredClone(seg.state),
+              closing,
+              { kind: "player", playerId, isHost: true },
+              made.ctx,
+            );
+            if (result.ok && result.finished) {
+              this.logEvent("game.action", playerId, { type: "closing" });
+              return this.commit(seg, result, made);
+            }
+            seg.pool.unshift(...made.drawn.filter((d) => d.type));
+          }
           await this.deps.db
             .update(segments)
             .set({ status: "settling", settlement: { endedReason: "ended" } })

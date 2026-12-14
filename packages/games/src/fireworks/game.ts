@@ -279,6 +279,7 @@ export const fireworksGame = defineGame<FireworksState, Action, FireworksView, C
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  closingAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "play" ? state.deadlineAt : null),
   // An absent player discards their oldest card, or gives the plainest hint when hints are full.
   onTimeout(state, ctx) {

@@ -196,6 +196,12 @@ export interface GameModule<S = unknown, A = unknown, V = unknown, C = unknown> 
    * Platform interactions only open at such points. Defaults to false.
    */
   atSafePoint?(state: S): boolean;
+  /**
+   * The host's own action that closes the final results screen, for games that hand out their
+   * end-of-game points in that step. When the host ends and settles from the room bar while that
+   * screen is up, the runtime takes this action first so the points are not lost. Null elsewhere.
+   */
+  closingAction?(state: S): A | null;
   judge?: JudgeSupport<S>;
   /**
    * Who does not take part in the placement when the game is settled (e.g. a human puzzle host

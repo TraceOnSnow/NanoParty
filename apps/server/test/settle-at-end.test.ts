@@ -2,9 +2,9 @@
  * Ending a game from the room bar ("结束并结算") while its final results are on screen.
  *
  * Several games hand out their winner's points only in the host's own last step on that
- * screen (吹牛骰子, 数牌拆拼, 烟花接龙, 探洞寻宝, 撞答案, 心照不宣): the room bar's end skips that
- * step, so the settlement sees no result at all. The second test reproduces it and is skipped
- * until the rule is decided; remove `.skip` together with the fix.
+ * screen (吹牛骰子, 数牌拆拼, 烟花接龙, 探洞寻宝, 撞答案, 心照不宣). The room bar's end used to skip
+ * that step, so the settlement saw no result and everyone got +0. The runtime now takes the
+ * game's `closingAction` first; the second test is the regression check.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { LIMITS, loadRuntime, makeWorld, seedRoom, TestClient, type World } from "./helpers.ts";
@@ -40,8 +40,7 @@ describe("settling from the final results screen", () => {
     expect(host.view.settlement?.rows.some((r) => r.tenths > 0)).toBe(true);
   });
 
-  // Fails today: every row is 0 and the note says no scoring unit was completed.
-  it.skip("credits the winner the same way when the host ends it from the room bar", async () => {
+  it("credits the winner the same way when the host ends it from the room bar", async () => {
     const host = await lastReveal();
     await host.cmd({ type: "endSegment", segmentId: host.view.segment?.id ?? "", mode: "settle" });
     expect(host.view.settlement?.endedReason).toBe("finished");
