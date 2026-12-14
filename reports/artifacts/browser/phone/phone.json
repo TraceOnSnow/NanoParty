@@ -1,9 +1,9 @@
 {
   "name": "phone",
-  "base": "http://127.0.0.1:3310",
-  "roomId": "room_pPig3Ij5ERO4",
+  "base": "http://127.0.0.1:3199",
+  "roomId": "room_IB8lf44vjWxQ",
   "theme": null,
-  "at": "2026-12-13T17:07:55.246Z",
+  "at": "2026-12-14T00:11:42.222Z",
   "results": [
     {
       "id": "PH-01",
@@ -25,7 +25,7 @@
     },
     {
       "id": "PH-03",
-      "text": "叫点数的六个骰子按钮都不小于 40px（41/41/41/41/41/41）",
+      "text": "叫点数的六个骰子按钮都不小于 40px（42/42/42/42/42/42）",
       "ok": true,
       "evidence": "PH-03-1.png"
     },

@@ -1,8 +1,9 @@
 {
   "name": "converge",
-  "base": "http://localhost:3100",
-  "roomId": "room_bLK6SXocpify",
-  "at": "2026-12-05T16:06:35.895Z",
+  "base": "http://127.0.0.1:3199",
+  "roomId": "room_yecuduP3bw95",
+  "theme": null,
+  "at": "2026-12-14T00:11:22.688Z",
   "results": [
     {
       "id": "CV-01",
@@ -17,6 +18,12 @@
       "evidence": "CV-02-1.png"
     },
     {
+      "id": "CV-07",
+      "text": "老陈还没写时看到：两张扣着的牌、一个空位，自己的输入框还在",
+      "ok": true,
+      "evidence": "CV-07-1.png"
+    },
+    {
       "id": "CV-03",
       "text": "三人写完后一起亮出：向日葵、火锅、地铁",
       "ok": true,
@@ -24,7 +31,7 @@
     },
     {
       "id": "CV-04",
-      "text": "亮出过的词不能再写",
+      "text": "亮出过的词不能再写：输入时就提示，按钮按不了，表里那个词被标出来",
       "ok": true,
       "evidence": "CV-04-1.png"
     },
@@ -36,7 +43,7 @@
     },
     {
       "id": "CV-06",
-      "text": "房主点「再来一局」：新的一局从空白开始",
+      "text": "房主点「下一局」：新的一局从空白开始",
       "ok": true,
       "evidence": "CV-06-1.png"
     }
