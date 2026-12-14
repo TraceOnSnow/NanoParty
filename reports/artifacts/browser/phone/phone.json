@@ -1,9 +1,9 @@
 {
   "name": "phone",
   "base": "http://127.0.0.1:3199",
-  "roomId": "room_IB8lf44vjWxQ",
+  "roomId": "room_XWHnKxuHQo6-",
   "theme": null,
-  "at": "2026-12-14T00:11:42.222Z",
+  "at": "2026-12-14T00:40:32.585Z",
   "results": [
     {
       "id": "PH-01",
@@ -46,6 +46,12 @@
       "text": "谁是卧底一轮结果（房主）：按钮都不小于 32px",
       "ok": true,
       "evidence": "PH-06-3.png"
+    },
+    {
+      "id": "PH-07",
+      "text": "房主菜单从底部升起，两个结束按钮都在屏内",
+      "ok": true,
+      "evidence": "PH-07-1.png"
     },
     {
       "id": "PH-06",

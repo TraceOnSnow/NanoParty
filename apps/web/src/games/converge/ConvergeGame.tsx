@@ -42,6 +42,8 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
   const long = (w: string) => ([...w].length > 3 ? true : undefined);
 
   const [text, setText] = useState("");
+  // Giving up a round takes two taps on the same button instead of a browser dialog.
+  const [sure, setSure] = useState(false);
   const typed = norm(text);
   const clash = typed !== "" && v.history.some((row) => Object.values(row).some((w) => norm(w) === typed));
   const unchanged = v.myWord != null && norm(v.myWord) === typed;
@@ -52,6 +54,7 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a try is added or a round starts
   useEffect(() => {
     setText("");
+    setSure(false);
     setError(null);
     end.current?.scrollIntoView({ block: "end" });
   }, [tries, v.round, v.phase]);
@@ -88,8 +91,6 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
         )}
         {seconds != null && <span className={seconds <= 5 ? "tag timer urgent" : "tag timer"}>{seconds}s</span>}
       </div>
-
-      {tries === 0 && writing && <p className="converge-rule">每人写一个词。全桌写成同一个，就赢。</p>}
 
       {tries > 0 && (
         <ol className="converge-tries">
@@ -206,22 +207,16 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
             type="button"
             className="quiet"
             disabled={paused}
-            onClick={() => confirm("放弃这一局？") && go({ type: "giveup" })}
+            onClick={() => (sure ? go({ type: "giveup" }) : setSure(true))}
+            onBlur={() => setSure(false)}
           >
-            放弃这一局
+            {sure ? "确定放弃这一局" : "放弃这一局"}
           </button>
         )}
         {result && (
-          <>
-            <button type="button" className="primary" disabled={paused} onClick={() => go({ type: "next" })}>
-              {lastRound(v.round, v.totalRounds) ? "回大厅" : "下一局"}
-            </button>
-            {!lastRound(v.round, v.totalRounds) && (
-              <button type="button" disabled={paused} onClick={() => go({ type: "end" })}>
-                不玩了
-              </button>
-            )}
-          </>
+          <button type="button" className="primary" disabled={paused} onClick={() => go({ type: "next" })}>
+            {lastRound(v.round, v.totalRounds) ? "回大厅" : "下一局"}
+          </button>
         )}
       </HostControls>
       <div ref={end} />

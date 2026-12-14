@@ -91,7 +91,8 @@ await check(
 );
 await click(host, btn("放弃，公布汤底"));
 await pages[2].waitForSelector(".soup-solution");
-await click(host, btn("放弃本场"));
+await click(host, ".room-bar " + btn("房主"));
+await click(host, ".sheet " + btn("放弃本场"));
 await host.waitForSelector(".lobby");
 
 // ---------------------------------------------------------------- Canvas multi-step flow (AC-16, AC-09)
@@ -140,7 +141,8 @@ await check(
   (await room.state()).segment.state.scale.left.includes("英雄联盟"),
   giverIndex,
 );
-await click(host, btn("放弃本场"));
+await click(host, ".room-bar " + btn("房主"));
+await click(host, ".sheet " + btn("放弃本场"));
 await host.waitForSelector(".lobby");
 
 // ---------------------------------------------------------------- Single-window test room (AC-23)

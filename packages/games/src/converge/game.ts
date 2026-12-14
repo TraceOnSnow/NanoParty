@@ -104,12 +104,11 @@ export const convergeGame = defineGame<ConvergeState, Action, ConvergeView, Conf
     id: "converge",
     category: "词语联想",
     name: "不约而同",
-    description:
-      "没有题目，没有提示。所有人同时各写一个词，亮出来；再同时各写一个，想办法往一起凑。看要几次才能全桌写出同一个词。",
+    description: "所有人同时各写一个词，直到全桌写出同一个词。",
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
     rulesSummary:
-      "合作游戏。每一局从零开始：所有人同时各写一个词，写完一起亮出来。只要不是全桌一样，就再来一次——看着刚才亮出来的这些词，每人再写一个新词，想办法写到一起去。这一局里出现过的词（不管谁写的）不能再写。写的时候不许商量、不许暗示。全桌写出同一个词，这一局成功；用的次数越少越好。超过次数上限还没对上，这一局失败。",
+      "所有人同时各写一个词，写完一起亮出来。全桌一样，这一局成功；不一样就再写一次。这一局亮出过的词，谁都不能再写。写的时候不商量、不暗示。次数用完还没对上，这一局失败。",
     scoringSummary: "全桌对上时每人得分：3 次以内 +3，4–6 次 +2，7 次以上 +1。没对上不得分。",
     options: [
       roundsOption(3, "局数"),

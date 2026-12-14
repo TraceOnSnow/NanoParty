@@ -1,9 +1,9 @@
 {
   "name": "phone-arcade",
   "base": "http://127.0.0.1:3199",
-  "roomId": "room_q7Gbgh1oQ1rj",
+  "roomId": "room_avzEbEz9tWFo",
   "theme": "arcade",
-  "at": "2026-12-14T00:11:55.998Z",
+  "at": "2026-12-14T00:40:46.716Z",
   "results": [
     {
       "id": "PH-01",
@@ -44,6 +44,12 @@
     {
       "id": "PH-06",
       "text": "［arcade］谁是卧底一轮结果（房主）：按钮都不小于 32px",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "PH-07",
+      "text": "［arcade］房主菜单从底部升起，两个结束按钮都在屏内",
       "ok": true,
       "evidence": null
     },

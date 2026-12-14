@@ -247,7 +247,7 @@ function TableView({ table, onExit }: { table: Table; onExit(): void }) {
               ))}
             {live && segment.rawScores.length > 0 && (
               <p className="muted small raw-scores">
-                本局游戏内得分（结算后按名次换成派对积分）：
+                本场得分　
                 {segment.rawScores.map((s) => `${name(s.playerId)} ${s.points}`).join("　")}
               </p>
             )}

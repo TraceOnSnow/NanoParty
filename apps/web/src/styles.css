@@ -5468,10 +5468,6 @@ button.meld-tile {
   font-size: 13px;
   color: var(--muted);
 }
-.converge-rule {
-  margin: 20px 0 8px;
-  font-size: 18px;
-}
 .converge-tries {
   display: flex;
   flex-direction: column;
@@ -5710,5 +5706,83 @@ button.meld-tile {
 @media (max-width: 760px) and (pointer: coarse) {
   .room:has(:is(input, textarea):focus) .room-tabs {
     display: none;
+  }
+}
+
+/* ---- sheet: rules and the host's rare decisions, opened on request ---- */
+.sheet {
+  width: min(100%, 440px);
+  max-width: none;
+  max-height: 80dvh;
+  margin: auto;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--r, 12px);
+  background: var(--panel-2);
+  color: var(--text);
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px 22px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.sheet h3 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sheet p {
+  margin: 0;
+  line-height: 1.6;
+}
+.sheet ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.2em;
+  line-height: 1.5;
+}
+.sheet-lead {
+  font-size: 17px;
+}
+.sheet-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 8px;
+}
+.sheet-action p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.room-bar .room-game {
+  margin-left: 6px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .sheet {
+    width: 100%;
+    margin: auto 0 0;
+    border-width: 2px 0 0;
+    border-radius: var(--r, 12px) var(--r, 12px) 0 0;
+  }
+  .sheet-body {
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
   }
 }

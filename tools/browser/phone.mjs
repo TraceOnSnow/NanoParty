@@ -38,6 +38,15 @@ const smallTargets = (page, min = MIN_TAP) =>
     min,
   );
 
+/** Whether the open sheet and its buttons are fully inside the screen. */
+const sheetOnScreen = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll(".sheet[open], .sheet[open] button")].every((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight + 1;
+    }),
+  );
+
 async function run(theme) {
   const plain = theme === "party";
   const tag = plain ? "" : `［${theme}］`;
@@ -126,7 +135,10 @@ async function run(theme) {
     0,
   );
   await tapCheck("谁是卧底一轮结果（房主）", 0);
-  await click(pages[0], 'button:has-text("结束并结算")');
+  await click(pages[0], '.room-bar button:has-text("房主")');
+  await sleep(250);
+  await check("PH-07", `${tag}房主菜单从底部升起，两个结束按钮都在屏内`, await sheetOnScreen(pages[0]), 0);
+  await click(pages[0], '.sheet button:has-text("结束并结算")');
   await pages[1].waitForSelector(".settlement, .results");
   await sleep(300);
 

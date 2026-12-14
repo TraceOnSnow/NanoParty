@@ -8,6 +8,7 @@ import { GameToolbar } from "../components/GameToolbar.tsx";
 import { Lobby } from "../components/Lobby.tsx";
 import { Scoreboard } from "../components/Scoreboard.tsx";
 import { AdjustmentCard, SettlementPanel } from "../components/Settlement.tsx";
+import { Sheet } from "../components/Sheet.tsx";
 import { TestBar } from "../components/TestBar.tsx";
 import { ThemeAdapt } from "../components/ThemeAdapt.tsx";
 import { PickPanel, pickOf } from "../games/PickPanel.tsx";
@@ -22,6 +23,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
   const { view } = conn;
   // Phones show one panel at a time; messages that arrive while the chat is hidden are counted.
   const [tab, setTab] = useState<"game" | "chat">("game");
+  const [sheet, setSheet] = useState<"rules" | "host" | null>(null);
   const seen = useRef(0);
   const total = conn.chat.length;
   if (tab === "chat") seen.current = total;
@@ -70,34 +72,65 @@ export function RoomPage({ roomId }: { roomId: string }) {
       <TestBar roomId={roomId} me={view.me.playerId} />
       <header className="room-bar">
         <strong>{view.room.name}</strong>
-        {gameMeta && <span className="tag">{gameMeta.alias ?? gameMeta.name}</span>}
+        {gameMeta && (
+          <button type="button" className="tag room-game" onClick={() => setSheet("rules")}>
+            {gameMeta.alias ?? gameMeta.name} · 规则
+          </button>
+        )}
         <span className="spacer" />
         {conn.status !== "connected" && <span className="tag warn">连接中断，正在重连…</span>}
         {segment && view.me.isHost && (
-          <>
+          <button type="button" onClick={() => setSheet("host")}>
+            房主
+          </button>
+        )}
+      </header>
+      {gameMeta && (
+        <Sheet title={gameMeta.alias ?? gameMeta.name} open={sheet === "rules"} onClose={() => setSheet(null)}>
+          <p className="sheet-lead">{gameMeta.description}</p>
+          <h3>规则</h3>
+          <ul>
+            {gameMeta.rulesSummary
+              .split("。")
+              .filter((line) => line.trim())
+              .map((line) => (
+                <li key={line}>{line}。</li>
+              ))}
+          </ul>
+          <h3>计分</h3>
+          <p>{gameMeta.scoringSummary}</p>
+          <p>一场结束后，按这一场的名次换成派对积分。</p>
+        </Sheet>
+      )}
+      {segment && view.me.isHost && (
+        <Sheet title="房主" open={sheet === "host"} onClose={() => setSheet(null)}>
+          <div className="sheet-action">
             <button
               type="button"
-              title="用已经完成的回合结算派对积分"
-              onClick={() =>
-                confirm("结束这场游戏并结算？正在进行、还没打完的这一回合会作废，之前完成的回合照常计入。") &&
-                run(conn.command({ type: "endSegment", segmentId: segment.id, mode: "settle" }))
-              }
+              className="primary"
+              onClick={() => {
+                setSheet(null);
+                run(conn.command({ type: "endSegment", segmentId: segment.id, mode: "settle" }));
+              }}
             >
               结束并结算
             </button>
+            <p>没打完的这一回合作废，之前打完的照常计分。</p>
+          </div>
+          <div className="sheet-action">
             <button
               type="button"
-              title="不发派对积分"
-              onClick={() =>
-                confirm("放弃这场游戏？这一场不会有任何派对积分。") &&
-                run(conn.command({ type: "endSegment", segmentId: segment.id, mode: "abandon" }))
-              }
+              onClick={() => {
+                setSheet(null);
+                run(conn.command({ type: "endSegment", segmentId: segment.id, mode: "abandon" }));
+              }}
             >
               放弃本场
             </button>
-          </>
-        )}
-      </header>
+            <p>这一场不计派对积分。</p>
+          </div>
+        </Sheet>
+      )}
 
       <section className="main-panel">
         {error && (
@@ -165,7 +198,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
               )}
               {segment.rawScores.length > 0 && (
                 <p className="muted small raw-scores">
-                  本局游戏内得分（结算后按名次换成派对积分）：
+                  本场得分　
                   {segment.rawScores
                     .map((s) => `${view.members.find((m) => m.id === s.playerId)?.nickname ?? "?"} ${s.points}`)
                     .join("　")}
@@ -190,7 +223,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
 
       <nav className="room-tabs">
         <button type="button" className={tab === "game" ? "on" : ""} onClick={() => setTab("game")}>
-          {segment ? (gameMeta?.alias ?? gameMeta?.name ?? "游戏") : view.settlement ? "结算" : "大厅"}
+          {segment ? "游戏" : view.settlement ? "结算" : "大厅"}
         </button>
         <button type="button" className={tab === "chat" ? "on" : ""} onClick={() => setTab("chat")}>
           聊天和积分{unread > 0 && <span className="badge">{unread > 99 ? "99+" : unread}</span>}

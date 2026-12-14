@@ -112,7 +112,8 @@ await check(
   "游戏内得分显示在左侧，右侧派对积分还是 0",
   (await has(host, ".raw-scores")) && !/[1-9]/.test(await text(host, ".scoreboard strong")),
 );
-await click(host, btn("结束并结算"));
+await click(host, ".room-bar " + btn("房主"));
+await click(host, ".sheet " + btn("结束并结算"));
 await pages[1].waitForSelector('.tag:has-text("结算")');
 await check(
   "AC-18",
@@ -153,7 +154,8 @@ await check(
 await startGame(host, "谁最可能");
 await host.waitForSelector(".topic-picker");
 await api("/autoplay", {});
-await click(host, btn("放弃本场"));
+await click(host, ".room-bar " + btn("房主"));
+await click(host, ".sheet " + btn("放弃本场"));
 await host.waitForSelector(".lobby");
 await sleep(300);
 await check(
