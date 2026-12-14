@@ -5797,22 +5797,18 @@ button.meld-tile {
   font-size: 13px;
   color: var(--muted);
 }
+/* A choice of a few values, the chosen one drawn as the theme's primary button. */
 .segmented {
-  display: flex;
-  gap: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
 }
-.segmented button {
-  flex: 1;
-  border-radius: 0;
-  margin-left: -1px;
+.sheet .segmented button,
+.sheet .segmented button.primary {
+  min-width: 0;
+  padding: 8px 4px;
+  font-size: 14px;
   white-space: nowrap;
-}
-.segmented button:first-child {
-  margin-left: 0;
-  border-radius: var(--r-s, 8px) 0 0 var(--r-s, 8px);
-}
-.segmented button:last-child {
-  border-radius: 0 var(--r-s, 8px) var(--r-s, 8px) 0;
 }
 .banner.auto-next {
   border: 1px solid var(--line);
