@@ -264,6 +264,7 @@ export const categoriesGame = defineGame<CategoriesState, Action, CategoriesView
     return r.ok ? { ok: true, state, message: r.message } : r;
   },
   atSafePoint: (state) => state.phase === "pick" || state.phase === "roundOver",
+  resultsAction: (state) => (state.phase === "roundOver" ? { type: "next", step: state.step } : null),
   deadline: (state) =>
     state.phase === "pick" ? state.deadlineAt : state.phase === "playing" ? state.deadlineAt : null,
   onTimeout(state, ctx) {

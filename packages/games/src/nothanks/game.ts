@@ -186,6 +186,7 @@ export const noThanksGame = defineGame<NoThanksState, Action, NoThanksView, Conf
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  resultsAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "play" ? state.deadlineAt : null),
   // An absent player refuses while they can afford it.
   onTimeout: (state, ctx) =>

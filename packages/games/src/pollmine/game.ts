@@ -252,6 +252,7 @@ export const pollMineGame = defineGame<PollMineState, Action, PollMineView, Conf
     return r.ok ? { ok: true, state, message: r.message } : r;
   },
   atSafePoint: (state) => state.phase === "pick" || state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "advance", step: state.step } : null),
   deadline: (state) => (state.phase === "pick" || state.phase === "vote" ? state.deadlineAt : null),
   onTimeout(state, ctx) {
     if (state.phase === "pick") {

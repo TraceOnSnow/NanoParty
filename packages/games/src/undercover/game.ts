@@ -318,6 +318,8 @@ export const undercoverGame = defineGame<UndercoverState, UndercoverAction, Unde
   currentContentId: (state) => (state.phase === "gameOver" ? state.words.contentId : null),
 
   atSafePoint: (state) => state.phase === "result" || state.phase === "gameOver",
+  resultsAction: (state) =>
+    state.phase === "result" || state.phase === "gameOver" ? { type: "advance", step: state.step } : null,
   deadline: (state) => (state.phase === "describe" || state.phase === "vote" ? state.deadlineAt : null),
 
   onTimeout(state, ctx) {

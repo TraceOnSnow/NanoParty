@@ -292,6 +292,7 @@ export const crewGame = defineGame<CrewState, Action, CrewView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "missionOver",
+  resultsAction: (state) => (state.phase === "missionOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "tasks" || state.phase === "play" ? state.deadlineAt : null),
   onTimeout(state, ctx) {
     // An absent player's move is made for them: first free task, or the first legal card.

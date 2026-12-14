@@ -255,8 +255,7 @@ export const delveGame = defineGame<DelveState, Action, DelveView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "roundOver",
-  closingAction: (state) =>
-    state.phase === "roundOver" && state.round >= state.config.rounds ? { type: "next", step: state.step } : null,
+  resultsAction: (state) => (state.phase === "roundOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "choose" ? state.deadlineAt : null),
   // Whoever has not decided in time walks out.
   onTimeout(state, ctx) {

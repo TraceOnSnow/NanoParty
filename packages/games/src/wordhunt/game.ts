@@ -329,6 +329,7 @@ export const wordHuntGame = defineGame<WordHuntState, Action, WordHuntView, Conf
     return r.ok ? { ok: true, state, message: `${r.message}（只有村长看得到）` } : r;
   },
   atSafePoint: (state) => state.phase === "pick" || state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "advance", step: state.step } : null),
   deadline: (state) => (state.phase === "reveal" || state.phase === "finished" ? null : state.deadlineAt),
   // The candidates are secret, so the host cannot choose in the picker's place; they may stop waiting instead.
   waiting: (state) => state.phase === "pick",

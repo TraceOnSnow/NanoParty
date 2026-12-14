@@ -89,6 +89,7 @@ export const partyPrefsInput = z.object({
   /** What should not come up. */
   avoid: prefText.optional(),
   difficulty: z.enum(["easy", "normal", "hard"]).optional(),
+  autoNext: z.union([z.literal(0), z.literal(8), z.literal(15)]).optional(),
 });
 
 export interface PartyPrefs {
@@ -97,6 +98,8 @@ export interface PartyPrefs {
   want: string;
   avoid: string;
   difficulty: "easy" | "normal" | "hard";
+  /** Seconds a round's results stay up before the game moves on by itself; 0 = wait for the host. */
+  autoNext: 0 | 8 | 15;
   /** Members' suggestions, one per player, for the host to take into account. */
   suggestions: { playerId: PlayerId; text: string }[];
 }
@@ -108,6 +111,7 @@ export const DEFAULT_PREFS: PartyPrefs = {
   want: "",
   avoid: "",
   difficulty: "normal",
+  autoNext: 0,
   suggestions: [],
 };
 
@@ -154,6 +158,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("voteSkip"), segmentId: z.string(), key: z.string() }),
   /** Host: stop waiting for players in an untimed phase; the game moves on as if time had run out. */
   z.object({ type: z.literal("stopWaiting"), segmentId: z.string() }),
+  /** Anyone: stay on this results screen; the host moves on by hand. */
+  z.object({ type: z.literal("holdAutoNext"), segmentId: z.string() }),
   z.object({ type: z.literal("contentFeedback"), segmentId: z.string(), contentId: z.string(), kind: feedbackKind }),
   /** `entryId` points at one item of the game's log (e.g. a judged question). */
   z.object({
@@ -249,6 +255,8 @@ export interface SegmentView {
   contentId: string | null;
   /** Something the Game AI is doing for this game right now (not a wait on other players). */
   notice: string | null;
+  /** When the game moves on from this results screen by itself (server clock); null = it waits. */
+  autoNextAt: number | null;
 }
 
 export interface LastSegmentView {

@@ -316,6 +316,7 @@ export const spellGame = defineGame<SpellState, Action, SpellView, Config>({
   },
 
   atSafePoint: (state) => over(state),
+  resultsAction: (state) => (over(state) ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "play" ? state.deadlineAt : null),
   // An absent player stops if they may; otherwise they call 8, the commonest stone.
   onTimeout: (state, ctx) =>

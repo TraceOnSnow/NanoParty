@@ -5771,6 +5771,32 @@ button.meld-tile {
   font-size: 13px;
   color: var(--muted);
 }
+.segmented {
+  display: flex;
+  gap: 0;
+}
+.segmented button {
+  flex: 1;
+  border-radius: 0;
+  margin-left: -1px;
+  white-space: nowrap;
+}
+.segmented button:first-child {
+  margin-left: 0;
+  border-radius: var(--r-s, 8px) 0 0 var(--r-s, 8px);
+}
+.segmented button:last-child {
+  border-radius: 0 var(--r-s, 8px) var(--r-s, 8px) 0;
+}
+.banner.auto-next {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
 .room-bar .room-game {
   margin-left: 6px;
   cursor: pointer;

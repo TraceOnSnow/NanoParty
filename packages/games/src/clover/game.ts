@@ -241,6 +241,7 @@ export const cloverGame = defineGame<CloverState, Action, CloverView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "result",
+  resultsAction: (state) => (state.phase === "result" ? { type: "advance", step: state.step } : null),
   deadline: (state) => (state.phase === "write" ? state.deadlineAt : null),
   onTimeout(state, ctx) {
     if (state.phase !== "write") return { ok: true, state };

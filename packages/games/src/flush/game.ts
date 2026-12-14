@@ -185,6 +185,7 @@ export const flushGame = defineGame<FlushState, Action, FlushView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  resultsAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "play" ? state.deadlineAt : null),
   // An absent player plays their lowest card.
   onTimeout: (state, ctx) =>

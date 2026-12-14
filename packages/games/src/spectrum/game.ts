@@ -376,6 +376,7 @@ export const spectrumGame = defineGame<SpectrumState, SpectrumAction, SpectrumVi
   },
   currentContentId: (state) => (state.phase === "pick" || state.phase === "finished" ? null : state.scale.contentId),
   atSafePoint: (state) => state.phase === "pick" || state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "next", round: state.round } : null),
 
   offer(state, items, _ctx) {
     const scales = items

@@ -258,6 +258,7 @@ export const dishGame = defineGame<DishState, Action, DishView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  resultsAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "gameOver" || state.phase === "finished" ? null : state.deadlineAt),
   // An absent player passes their first card truthfully, believes what they are told, and passes on unchanged.
   onTimeout(state, ctx) {

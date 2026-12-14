@@ -169,6 +169,7 @@ export class Table {
             rawScores: Object.entries(raw).map(([playerId, points]) => ({ playerId, points })),
             contentId: null,
             notice: null,
+            autoNextAt: null,
           }
         : null,
       lastSegment: null,
