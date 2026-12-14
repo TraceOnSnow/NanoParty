@@ -36,6 +36,8 @@ export function createPartyRoomClass(manager: RoomManager) {
         return runtime.handleChat((client.auth as PartyAuth).playerId, parsed.data.text, parsed.data.askAi === true);
       });
 
+      this.onMessage(MSG.ping, (): Ack => ({ ok: true }));
+
       this.onMessage(MSG.command, async (client: Client, payload: unknown): Promise<Ack> => {
         const parsed = commandEnvelope.safeParse(payload);
         if (!parsed.success) return { ok: false, error: "无效的操作" };

@@ -54,6 +54,8 @@ export const MSG = {
   view: "view",
   chatHistory: "chat:history",
   chatMessage: "chat:message",
+  /** Answered at once with { ok: true }: lets a client that was asleep see whether its socket still works. */
+  ping: "ping",
 } as const;
 
 export const chatRequest = z.object({

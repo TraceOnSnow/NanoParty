@@ -1,10 +1,11 @@
 import { type Ack, type ChatMessageView, type Command, MSG, type RoomView } from "@apr/shared";
-import { Client, type Room } from "@colyseus/sdk";
+import { Client } from "@colyseus/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REALTIME_URL } from "./api.ts";
 import { syncServerClock } from "./games/shared.ts";
+import { type ConnectionStatus, Keeper } from "./keeper.ts";
 
-export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "denied";
+export type { ConnectionStatus };
 
 export interface RoomConnection {
   status: ConnectionStatus;
@@ -19,47 +20,21 @@ export interface RoomConnection {
 const OFFLINE: Ack = { ok: false, error: "连接已断开，正在重连…" };
 
 /**
- * Keeps one realtime connection to a room alive. Identity is the stored session token,
- * so after a refresh, a network drop or a server restart we simply join again and the
- * server sends a full snapshot. Colyseus' own reconnection is not used.
+ * Keeps one realtime connection to a room alive (see `Keeper`). Colyseus' own reconnection is
+ * not used: identity is the stored session token, so we simply join again.
  */
 export function useRoom(roomId: string, sessionToken: string | null): RoomConnection {
   const [status, setStatus] = useState<ConnectionStatus>(sessionToken ? "connecting" : "denied");
   const [view, setView] = useState<RoomView | null>(null);
   const [chat, setChat] = useState<ChatMessageView[]>([]);
-  const roomRef = useRef<Room | null>(null);
+  const keeperRef = useRef<Keeper | null>(null);
 
   useEffect(() => {
     if (!sessionToken) return;
-    let closed = false;
-    let attempt = 0;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    let waiting = false;
-
-    const scheduleRetry = () => {
-      if (closed) return;
-      setStatus("reconnecting");
-      waiting = true;
-      retry = setTimeout(connect, Math.min(8000, 500 * 2 ** attempt++));
-    };
-    // Back on the network or back in the foreground (a phone that was locked): try now instead of
-    // sitting out the rest of the back-off.
-    const wake = () => {
-      if (!waiting || closed || document.visibilityState !== "visible") return;
-      clearTimeout(retry);
-      void connect();
-    };
-    window.addEventListener("online", wake);
-    document.addEventListener("visibilitychange", wake);
-
-    async function connect() {
-      waiting = false;
-      try {
+    const keeper = new Keeper({
+      async join(dropped) {
         const room = await new Client(REALTIME_URL).joinOrCreate("party", { partyId: roomId, token: sessionToken });
-        if (closed) return void room.leave();
         room.reconnection.enabled = false;
-        roomRef.current = room;
-        attempt = 0;
         room.onMessage(MSG.view, (v: RoomView) => {
           syncServerClock(v.serverNow);
           setView(v);
@@ -68,39 +43,48 @@ export function useRoom(roomId: string, sessionToken: string | null): RoomConnec
         room.onMessage(MSG.chatMessage, (m: ChatMessageView) =>
           setChat((prev) => (prev.some((p) => p.id === m.id) ? prev : [...prev, m])),
         );
-        room.onLeave(() => {
-          if (roomRef.current === room) roomRef.current = null;
-          scheduleRetry();
-        });
-        setStatus("connected");
-      } catch (err) {
-        const code = (err as { code?: number }).code;
-        // 401 = unknown session, 404 = room gone: retrying cannot help.
-        if (code === 401 || code === 404) return setStatus("denied");
-        scheduleRetry();
-      }
-    }
+        room.onLeave(dropped);
+        return {
+          send: (type, payload, done) => room.send(type, payload, done),
+          leave: () => void room.leave(),
+        };
+      },
+      status: setStatus,
+      // 401 = unknown session, 404 = room gone.
+      fatal: (err) => [401, 404].includes((err as { code?: number }).code ?? 0),
+    });
+    keeperRef.current = keeper;
 
-    connect();
+    // A phone that was locked or switched away: check the connection when it is back.
+    let hiddenAt = document.visibilityState === "hidden" ? Date.now() : null;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt ??= Date.now();
+        return;
+      }
+      keeper.wake(hiddenAt === null ? 0 : Date.now() - hiddenAt);
+      hiddenAt = null;
+    };
+    const onOnline = () => keeper.wake(Number.POSITIVE_INFINITY);
+    const onPageShow = (e: PageTransitionEvent) => e.persisted && keeper.wake(Number.POSITIVE_INFINITY);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("pageshow", onPageShow);
+    keeper.start();
     return () => {
-      closed = true;
-      clearTimeout(retry);
-      window.removeEventListener("online", wake);
-      document.removeEventListener("visibilitychange", wake);
-      roomRef.current?.leave();
-      roomRef.current = null;
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("pageshow", onPageShow);
+      keeper.stop();
+      keeperRef.current = null;
     };
   }, [roomId, sessionToken]);
 
-  const request = useCallback((type: string, payload: unknown): Promise<Ack> => {
-    const room = roomRef.current;
-    if (!room) return Promise.resolve(OFFLINE);
-    return new Promise((resolve) => {
-      room.send(type, payload, (res: Ack | undefined, err?: Error) =>
-        resolve(err || !res ? { ok: false, error: "操作未得到确认，请重试" } : res),
-      );
-    });
-  }, []);
+  const request = useCallback(
+    (type: string, payload: unknown): Promise<Ack> =>
+      keeperRef.current?.request(type, payload) ?? Promise.resolve(OFFLINE),
+    [],
+  );
 
   const command = useCallback(
     (cmd: Command) => request(MSG.command, { cmdId: crypto.randomUUID(), command: cmd }),
