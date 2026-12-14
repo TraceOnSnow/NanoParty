@@ -209,3 +209,4 @@ export const bundledContent: BundledContent[] = [
 ];
 
 export { retiredContentIds } from "./retired.ts";
+export { norm } from "./util.ts";

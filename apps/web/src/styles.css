@@ -2273,7 +2273,8 @@ button.avatar-button:hover:not(:disabled) {
 }
 @media (max-width: 760px) {
   .room {
-    height: 100dvh;
+    /* --app-h: the height left above the on-screen keyboard (keyboard.ts). */
+    height: var(--app-h, 100dvh);
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
     grid-template-areas: "bar" "main" "tabs";
   }
@@ -5438,88 +5439,204 @@ button.meld-tile {
   gap: 2px;
 }
 
-/* ---- converge: everyone writes a word until they all match ---- */
+/* ---- converge: a sheet with one column per player and one row per try ---- */
+.converge {
+  gap: 12px;
+}
+.converge-head {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 12px;
+}
+.converge-head .timer {
+  margin-left: auto;
+}
+.converge-count {
+  font-size: 15px;
+  color: var(--muted);
+}
+.converge-count b {
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.converge-count i {
+  font-style: normal;
+}
+.converge-round {
+  font-size: 13px;
+  color: var(--muted);
+}
+.converge-rule {
+  margin: 20px 0 8px;
+  font-size: 18px;
+}
 .converge-tries {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-  /* A long game scrolls here instead of pushing the input off the screen. */
-  max-height: max(40dvh, 220px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
+/* A narrow gutter for the try number, then the columns. The dock below keeps the same gutter. */
 .converge-tries li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-/* Earlier tries shrink to one line of words each, so a long game keeps the input close. */
-.converge-tries li.old {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
   align-items: baseline;
-  gap: 10px;
-}
-.converge-tries li.old > .muted {
-  flex: none;
-}
-.converge-tries li.old .converge-words {
-  gap: 2px 12px;
-}
-.converge-tries li.old .converge-word {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-/* Quieter than the latest try, but still readable: these are the words nobody may write again. */
-.converge-tries li.old .converge-word strong {
-  color: var(--muted);
-  font-weight: 600;
-}
-.converge-tries li.old .converge-word em {
-  display: none;
-}
-.converge-tries li.old .converge-word.mine strong {
-  text-decoration: underline 2px var(--accent);
-  text-underline-offset: 3px;
-}
-.converge-words {
-  display: flex;
-  flex-wrap: wrap;
   gap: 6px;
 }
-.converge-word {
-  display: inline-flex;
-  flex-direction: column;
-  min-width: 64px;
-  padding: 5px 10px;
-  background: var(--surface, #fff);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-}
-.converge-tries li.latest .converge-word {
-  box-shadow: 0 2px 0 var(--ink);
-}
-.converge-word em {
-  font-style: normal;
+.converge-no {
   font-size: 11px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-.converge-word strong {
-  font-size: 18px;
+.converge-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 6px;
 }
-.converge-tries li.old .converge-word strong {
-  font-size: 15px;
+@media (min-width: 761px) {
+  .converge-row {
+    grid-template-columns: repeat(var(--cols-wide, 4), minmax(0, 1fr));
+  }
 }
-.converge-word.mine {
-  background: var(--hl, #fff3c4);
-}
-.converge-word.blank strong {
-  font-weight: 400;
+/* Earlier tries are plain text in their columns; the padding lines them up with the boxed rows. */
+.converge-cell {
+  min-width: 0;
+  padding: 0 7px;
+  font-size: 14px;
+  line-height: 1.3;
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.converge-cell.blank {
+  color: var(--line);
+}
+/* Two or more players landed on the same word in one try. */
+.converge-cell.shared {
+  color: var(--ink);
+  font-weight: 700;
+}
+.converge-tries li.latest .converge-cell,
+.converge-row.now .converge-cell {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 5px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-s);
+  background: var(--surface, #fff);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.converge-tries li.latest .converge-cell[data-long],
+.converge-row.now .converge-cell[data-long] {
+  font-size: 14px;
+}
+.converge-tries li.latest .converge-cell.shared {
+  background: var(--hl);
+}
+.converge-tries li.latest .converge-cell.blank {
+  color: var(--muted);
+  font-weight: 400;
+}
+/* The word in the field is already on the sheet. */
+.converge-tries .converge-cell.clash {
+  color: var(--bad);
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+/* The try being written: an empty place, a card face down, or your own word. */
+.converge-row.now .converge-cell.open {
+  border-style: dashed;
+  border-color: var(--line);
+  background: none;
+}
+.converge-row.now .converge-cell.down {
+  background: var(--ink);
+}
+.converge-row.now .converge-cell.mine {
+  border-color: var(--accent);
+}
+.converge-seat {
+  min-width: 0;
+  padding: 0 7px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.converge-seat.mine {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* The row being written, the names and the field stay at the bottom of the screen. */
+.converge-dock {
+  position: sticky;
+  bottom: calc(-1 * var(--main-pad, 0px));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -6px;
+  padding: 6px 0;
+  background: var(--panel-2);
+}
+.converge-dock > .converge-row {
+  margin-left: 24px;
+}
+.converge-dock .answer-row {
+  margin-top: 6px;
+}
+.converge-dock .answer-row input {
+  min-width: 0;
+  flex: 1;
+}
+.converge-dock input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.converge-dock p {
+  margin: 0;
+}
+.converge-match {
+  padding: 14px 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-s);
+  background: var(--hl);
+  font-size: clamp(28px, 9vw, 44px);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.converge-verdict {
+  padding-left: 24px;
+  font-size: 20px;
+}
+.converge-past {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 24px;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.converge button.quiet {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---- lobby: game shelves ---- */
@@ -5586,5 +5703,12 @@ button.meld-tile {
   /* The feedback reasons under a game are small chips; keep them a full tap high. */
   .game-toolbar button {
     min-height: 34px;
+  }
+}
+
+/* Typing on a phone: the keyboard covers the bottom of the screen, so the tabs give their row to the game. */
+@media (max-width: 760px) and (pointer: coarse) {
+  .room:has(:is(input, textarea):focus) .room-tabs {
+    display: none;
   }
 }

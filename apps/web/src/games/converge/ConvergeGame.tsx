@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { norm } from "@apr/games";
+import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
 import type { GameProps } from "../registry.tsx";
-import { useAct } from "../shared.ts";
-import { GameHead, HostControls, lastRound, Progress, roundLabel, TextForm, useNames } from "../ui.tsx";
+import { useAct, useCountdown } from "../shared.ts";
+import { HostControls, lastRound, useNames } from "../ui.tsx";
 
 interface View {
   round: number;
@@ -17,129 +18,213 @@ interface View {
   deadlineAt: number | null;
 }
 
+/**
+ * The table is a sheet: one column per player, one row per try, newest at the bottom. The row
+ * being written sits right above the names and the field, so every column reads top to bottom as
+ * one player's chain of words and the next word lands under the last one.
+ */
 export function ConvergeGame({ view, room, paused, act }: GameProps) {
   const v = view as View;
   const name = useNames(room);
   const me = room.me.playerId;
-  const { error, send } = useAct(act);
+  const { error, setError, send } = useAct(act);
   const go = (action: object) => send({ ...action, step: v.step });
+  const seconds = useCountdown(paused || v.phase !== "write" ? null : v.deadlineAt);
+
   const playing = v.players.includes(me);
+  const writing = v.phase === "write";
   const tries = v.history.length;
   const result = v.phase === "result" ? v.results.at(-1) : undefined;
-  const limit = v.maxTries > 0 ? ` / 最多 ${v.maxTries} 次` : "";
-  // A long game scrolls its own history box; keep the newest tries in sight there.
-  const historyRef = useRef<HTMLOListElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll again whenever a try is added
+  const earlier = result ? v.results.slice(0, -1) : v.results;
+  // A phone fits four columns; a bigger table wraps each try onto a second line, seats included.
+  const sheet = { "--cols": Math.min(v.players.length, 4), "--cols-wide": v.players.length } as CSSProperties;
+  /** Words of four characters and more are set smaller so that they stay on one line where they can. */
+  const long = (w: string) => ([...w].length > 3 ? true : undefined);
+
+  const [text, setText] = useState("");
+  const typed = norm(text);
+  const clash = typed !== "" && v.history.some((row) => Object.values(row).some((w) => norm(w) === typed));
+  const unchanged = v.myWord != null && norm(v.myWord) === typed;
+  const field = useRef<HTMLInputElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+
+  // A new try starts with an empty field; the newest row and the field come back into sight.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a try is added or a round starts
   useEffect(() => {
-    const box = historyRef.current;
-    if (box) box.scrollTop = box.scrollHeight;
-  }, [tries, v.round]);
+    setText("");
+    setError(null);
+    end.current?.scrollIntoView({ block: "end" });
+  }, [tries, v.round, v.phase]);
+  // When the keyboard comes up, the newest row would end up behind the field: bring it back.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const settle = () => document.activeElement === field.current && end.current?.scrollIntoView({ block: "end" });
+    vv?.addEventListener("resize", settle);
+    return () => vv?.removeEventListener("resize", settle);
+  }, []);
+  // The word that was already written here shows up, so the first clash is easy to find.
+  useEffect(() => {
+    if (clash) document.querySelector(".converge-cell.clash")?.scrollIntoView({ block: "nearest" });
+  }, [clash]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const word = text.trim();
+    if (!word || clash || unchanged) return;
+    // Put the keyboard away: the table is what to look at while the others write.
+    if (await go({ type: "write", text: word })) field.current?.blur();
+  }
 
   return (
-    <div className="game converge">
-      <GameHead
-        label={`${roundLabel(v.round, v.totalRounds, "局")} · 第 ${v.phase === "write" ? tries + 1 : tries} 次${limit}`}
-        deadlineAt={v.phase === "write" ? v.deadlineAt : null}
-        paused={paused}
-      />
+    <div className="game converge" style={sheet}>
+      <div className="game-head converge-head">
+        <span className="converge-count">
+          第 <b>{writing ? tries + 1 : tries}</b> 次{v.maxTries > 0 && <i> / {v.maxTries}</i>}
+        </span>
+        {v.totalRounds !== 1 && (
+          <span className="converge-round">
+            第 {v.round} 局{v.totalRounds > 0 && ` / ${v.totalRounds}`}
+          </span>
+        )}
+        {seconds != null && <span className={seconds <= 5 ? "tag timer urgent" : "tag timer"}>{seconds}s</span>}
+      </div>
 
-      {tries === 0 && v.phase === "write" && (
-        <p className="question">没有题目，没有提示。每人随便写一个词，写完一起亮出来。</p>
-      )}
+      {tries === 0 && writing && <p className="converge-rule">每人写一个词。全桌写成同一个，就赢。</p>}
+
       {tries > 0 && (
-        <ol className="converge-tries" ref={historyRef}>
+        <ol className="converge-tries">
           {v.history.map((words, i) => {
-            const latest = i === tries - 1;
+            const last = i === tries - 1;
+            const matched = last && result?.word != null;
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: tries are only ever appended
-              <li key={i} className={latest ? "latest" : "old"}>
-                <span className="muted small">第 {i + 1} 次</span>
-                <span className="converge-words">
-                  {v.players.map((p) => (
-                    <span key={p} className={`converge-word${words[p] ? "" : " blank"}${p === me ? " mine" : ""}`}>
-                      <em>{name(p)}</em>
-                      <strong>{words[p] || "没写"}</strong>
-                    </span>
-                  ))}
-                </span>
+              <li key={i} className={last ? "latest" : undefined}>
+                <span className="converge-no">{i + 1}</span>
+                {matched ? (
+                  <strong className="converge-match">{result.word}</strong>
+                ) : (
+                  <span className="converge-row">
+                    {v.players.map((p) => {
+                      const w = words[p] ?? "";
+                      const shared = w !== "" && v.players.some((q) => q !== p && norm(words[q] ?? "") === norm(w));
+                      const cls = [
+                        "converge-cell",
+                        w === "" && "blank",
+                        shared && "shared",
+                        p === me && "mine",
+                        clash && norm(w) === typed && "clash",
+                      ];
+                      return (
+                        <span key={p} className={cls.filter(Boolean).join(" ")} data-long={long(w)}>
+                          {w || "—"}
+                        </span>
+                      );
+                    })}
+                  </span>
+                )}
               </li>
             );
           })}
         </ol>
       )}
 
-      {v.phase === "write" && (
-        <>
-          {tries > 0 && <p className="muted">没对上。看着上面这些词，再各写一个新词，想办法写到一起去。</p>}
-          {playing ? (
-            <>
-              <TextForm
-                placeholder={tries === 0 ? "随便一个词" : "一个没出现过的词"}
-                button={v.myWord ? "改一下" : "写好了"}
-                maxLength={12}
-                disabled={paused}
-                resetKey={`${v.round}:${tries}`}
-                onSubmit={(text) => go({ type: "write", text })}
-              />
-              {v.myWord && (
-                <p className="muted">
-                  你写的是「<strong>{v.myWord}</strong>」，等其他人写完一起亮出来。
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="muted">你是这一场开始之后加入的，下一场再一起玩。</p>
-          )}
-          <Progress ids={v.players} done={v.written} name={name} />
-        </>
+      <div className="converge-dock">
+        {writing && (
+          <div className="converge-row now">
+            {v.players.map((p) => {
+              const done = v.written.includes(p);
+              const mine = p === me && v.myWord != null;
+              return (
+                <span
+                  key={p}
+                  className={`converge-cell ${mine ? "mine" : done ? "down" : "open"}`}
+                  role="img"
+                  aria-label={`${name(p)}${done ? "写好了" : "还没写"}`}
+                  data-long={mine ? long(v.myWord ?? "") : undefined}
+                >
+                  {mine ? v.myWord : ""}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {result?.word == null && (
+          <div className="converge-row seats" aria-hidden={writing}>
+            {v.players.map((p) => (
+              <span key={p} className={p === me ? "converge-seat mine" : "converge-seat"}>
+                {name(p)}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {writing && playing && (
+          <form className="answer-row" onSubmit={submit}>
+            <input
+              ref={field}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onFocus={() => end.current?.scrollIntoView({ block: "end" })}
+              maxLength={12}
+              placeholder={v.myWord != null ? "" : tries === 0 ? "写一个词" : "再写一个新词"}
+              aria-label="你的词"
+              aria-invalid={clash}
+              enterKeyHint="send"
+              autoComplete="off"
+              disabled={paused}
+            />
+            <button type="submit" className="primary" disabled={paused || !typed || clash || unchanged}>
+              {v.myWord == null ? "写好了" : "改"}
+            </button>
+          </form>
+        )}
+        {writing && !playing && <p className="muted">这一场已经开始了，下一场加入。</p>}
+        {clash && <p className="error small">「{text.trim()}」这一局出现过了</p>}
+        {error && !clash && <p className="error small">{error}</p>}
+
+        {result && (
+          <p className="converge-verdict">
+            {result.word ? `第 ${result.tries} 次，对上了。` : `${result.tries} 次，没对上。`}
+          </p>
+        )}
+      </div>
+
+      {earlier.length > 0 && (
+        <ul className="converge-past">
+          {earlier.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: finished rounds are only ever appended
+            <li key={i}>
+              第 {i + 1} 局　{r.word ? `${r.word}　${r.tries} 次` : "没对上"}
+            </li>
+          ))}
+        </ul>
       )}
 
-      {result && (
-        <p className="answer">
-          {result.word ? (
-            <>
-              对上了！第 {result.tries} 次，全桌都写了「<strong>{result.word}</strong>」。
-            </>
-          ) : (
-            `试了 ${result.tries} 次还是没对上，这一局算了。`
-          )}
-        </p>
-      )}
-      {v.results.length > 0 && (
-        <p className="muted small">
-          战绩：
-          {v.results.map((r, i) => `第 ${i + 1} 局 ${r.word ? `${r.tries} 次对上「${r.word}」` : "没对上"}`).join("　")}
-        </p>
-      )}
-
-      <HostControls isHost={room.me.isHost} waitNote={v.phase === "result" ? "等待房主继续…" : undefined}>
-        {v.phase === "write" && tries > 0 && (
+      <HostControls isHost={room.me.isHost} waitNote={result ? "等房主继续" : undefined}>
+        {writing && tries > 0 && (
           <button
             type="button"
+            className="quiet"
             disabled={paused}
-            onClick={() => confirm("放弃这一局？大家这一局写的词就不再继续对了。") && go({ type: "giveup" })}
+            onClick={() => confirm("放弃这一局？") && go({ type: "giveup" })}
           >
             放弃这一局
           </button>
         )}
-        {v.phase === "result" && (
+        {result && (
           <>
             <button type="button" className="primary" disabled={paused} onClick={() => go({ type: "next" })}>
-              {lastRound(v.round, v.totalRounds) ? "结束并回到大厅" : "再来一局"}
+              {lastRound(v.round, v.totalRounds) ? "回大厅" : "下一局"}
             </button>
             {!lastRound(v.round, v.totalRounds) && (
-              <button
-                type="button"
-                disabled={paused}
-                onClick={() => confirm("到此为止，不玩后面的局了？") && go({ type: "end" })}
-              >
-                到此为止
+              <button type="button" disabled={paused} onClick={() => go({ type: "end" })}>
+                不玩了
               </button>
             )}
           </>
         )}
       </HostControls>
-      {error && <p className="error">{error}</p>}
+      <div ref={end} />
     </div>
   );
 }
