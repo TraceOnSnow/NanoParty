@@ -99,6 +99,10 @@ class Player {
     return this.request(MSG.chat, { text });
   }
 
+  ping(): Promise<Ack> {
+    return this.request(MSG.ping, {});
+  }
+
   // biome-ignore lint/suspicious/noExplicitAny: game views are game-specific
   get game(): any {
     return this.view.segment?.view;
@@ -136,6 +140,8 @@ describe("end to end (HTTP + WebSocket, no AI)", () => {
     expect(created.status).toBe(200);
     const host = await new Player(base, created.body as JoinResponse).connect();
     expect(host.view.me.isHost).toBe(true);
+    // What a phone back from the background asks to see whether its socket still works.
+    expect(await host.ping()).toEqual({ ok: true });
     const invite = host.view.inviteToken as string;
     expect(invite.length).toBeGreaterThanOrEqual(32);
     expect(await (await fetch(`${base}/api/invites/${invite}`)).json()).toEqual({ roomName: "周五局" });
