@@ -47,8 +47,11 @@ for (let i = 0; i < 400 && taken.size < 12; i++) {
   }
   if (s.phase === "assign") {
     const who = indexOf(s.pending.by);
-    await shot("F05-减分牌-给谁", "翻到减分牌，选给谁", who);
-    await shot("F06-减分牌-别人在选", "别人翻到减分牌，等他选", (who + 1) % 4);
+    if (s.pending.card.kind === "act") await shot("F07-行动牌-指定一人", "翻到再来一张或连翻四张，指定一个人", who);
+    else {
+      await shot("F05-减分牌-给谁", "翻到减分牌，选给谁", who);
+      await shot("F06-减分牌-别人在选", "别人翻到减分牌，等他选", (who + 1) % 4);
+    }
     const live = s.players.filter((p) => s.status[p] !== "bust");
     const target = live.find((p) => p !== s.pending.by) ?? s.pending.by;
     await act(who, { type: "gameAction", segmentId: seg.id, action: { type: "give", target, step: s.step } });
@@ -56,10 +59,7 @@ for (let i = 0; i < 400 && taken.size < 12; i++) {
   }
   if (s.phase === "use") {
     const who = indexOf(s.pending.by);
-    const kind = s.pending.card.act;
-    if (kind === "onemore" || kind === "flipfour")
-      await shot("F07-行动牌-指定一人", `翻到「${kind}」，指定一个人`, who);
-    else await shot("F08-行动牌-选牌", `翻到「${kind}」，选牌`, who);
+    await shot("F08-行动牌-选牌", `翻到「${s.pending.card.act}」，选牌`, who);
     seenAction += 1;
     await api("/autoplay", { players: [s.pending.by] });
     continue;

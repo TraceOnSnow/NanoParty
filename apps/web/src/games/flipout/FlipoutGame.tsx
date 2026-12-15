@@ -1,8 +1,9 @@
+import { FLIP_TARGET } from "@apr/games";
 import { useEffect, useState } from "react";
+import { Avatar } from "../../components/Avatar.tsx";
 import type { GameProps } from "../registry.tsx";
-import { useAct } from "../shared.ts";
-import { Seats } from "../table.tsx";
-import { GameHead, HostControls, useNames } from "../ui.tsx";
+import { useAct, useCountdown } from "../shared.ts";
+import { HostControls, useNames } from "../ui.tsx";
 
 type ActionKind = "onemore" | "flipfour" | "swap" | "steal" | "discard";
 type Card =
@@ -44,13 +45,8 @@ const ACT_NAME: Record<ActionKind, string> = {
   steal: "偷",
   discard: "弃",
 };
-const ACT_HELP: Record<ActionKind, string> = {
-  onemore: "指定一个人：TA 再翻一张，然后必须停。",
-  flipfour: "指定一个人：TA 连翻四张，中途翻重就爆。",
-  swap: "选两位玩家面前各一张牌，互换。",
-  steal: "从别人面前拿走一张牌，放到你面前。",
-  discard: "选任何人面前的一张牌，弃掉（可以弃自己的减分牌）。",
-};
+const SPECIAL: Record<string, string> = { zero: "", unlucky: "厄运", lucky: "幸运" };
+
 export const cardLabel = (c: Card) =>
   c.kind === "num"
     ? c.special === "unlucky"
@@ -64,17 +60,45 @@ export const cardLabel = (c: Card) =>
         : `−${c.minus}`
       : ACT_NAME[c.act];
 
-function CardChip({ card, picked, onPick }: { card: Card; picked?: boolean; onPick?: () => void }) {
-  const cls = `flip-card ${card.kind}${card.kind === "num" && card.special ? ` ${card.special}` : ""}${picked ? " picked" : ""}`;
+function CardFace({ card, mark, onPick }: { card: Card; mark?: string; onPick?: () => void }) {
+  const special = card.kind === "num" ? card.special : undefined;
+  const cls = `flip-card ${card.kind}${special ? ` ${special}` : ""}${mark ? ` ${mark}` : ""}`;
+  const face =
+    card.kind === "num" ? (
+      <>
+        {card.value}
+        {special && SPECIAL[special] && <small>{SPECIAL[special]}</small>}
+      </>
+    ) : (
+      cardLabel(card)
+    );
   return onPick ? (
-    <button type="button" className={cls} onClick={onPick}>
-      {cardLabel(card)}
+    <button type="button" className={cls} onClick={onPick} aria-pressed={mark?.includes("picked")}>
+      {face}
     </button>
   ) : (
-    <span className={cls}>{cardLabel(card)}</span>
+    <span className={cls}>{face}</span>
   );
 }
 
+/** The number cards a player holds more often than allowed: the pair that busted them. */
+function repeats(cards: Card[]): Set<string> {
+  const numbers = cards.filter((c) => c.kind === "num");
+  const lucky = numbers.some((c) => c.special === "lucky");
+  const byValue = new Map<number, string[]>();
+  for (const c of numbers) byValue.set(c.value, [...(byValue.get(c.value) ?? []), c.id]);
+  const out = new Set<string>();
+  for (const [value, ids] of byValue)
+    if (ids.length > (value === 13 && lucky ? 2 : 1)) for (const id of ids) out.add(id);
+  return out;
+}
+
+/**
+ * One sheet, one row per player: name, this round's points and the total on the first line, the
+ * cards in front of them on the second, with an empty place for each number still missing to
+ * seven. What happened shows on the cards themselves: the last one to arrive is lifted, the two
+ * that busted someone are red. Only moves that leave no card behind get a line of text.
+ */
 export function FlipoutGame({ view, room, paused, act }: GameProps) {
   const v = view as View;
   const name = useNames(room);
@@ -88,17 +112,44 @@ export function FlipoutGame({ view, room, paused, act }: GameProps) {
 
   const over = v.phase === "roundOver" || v.phase === "gameOver";
   const live = !over && v.phase !== "finished";
-  const mine = v.pending?.by === me && !paused;
+  const seconds = useCountdown(paused || !live ? null : v.deadlineAt);
+  const deciding = live && v.pending ? v.pending.by : null;
+  const acting = v.phase === "turn" ? v.current : deciding;
+  const mine = deciding === me && !paused;
   const pendingAct = v.pending?.card.kind === "act" ? v.pending.card.act : null;
   const need = pendingAct === "swap" ? 2 : 1;
   const inPlay = v.players.filter((p) => v.status[p] !== "bust");
   const myTurn = v.phase === "turn" && v.current === me && !paused;
   const holdsZero = (v.cards[me] ?? []).some((c) => c.kind === "num" && c.special === "zero");
 
+  const last = v.log.at(-1);
+  const fresh = new Set(
+    last && ["draw", "give", "steal", "swap", "wipe"].includes(last.kind)
+      ? [last.card?.id, last.other?.id].filter((id): id is string => Boolean(id))
+      : [],
+  );
+  const aside = (() => {
+    if (!last || !live) return null;
+    const card = last.card ? cardLabel(last.card) : "";
+    switch (last.kind) {
+      case "steal":
+        return `${name(last.by)} 偷走 ${name(last.target ?? "")} 的 ${card}`;
+      case "discard":
+        return `${name(last.by)} 弃掉 ${name(last.target ?? "")} 的 ${card}`;
+      case "swap":
+        return `${name(last.by)} 换了 ${card} 和 ${last.other ? cardLabel(last.other) : ""}`;
+      case "wipe":
+        return `厄运 7 清掉了 ${name(last.by)} 面前的牌`;
+      case "fizzle":
+        return `${card} 没有能用的对象，作废`;
+      default:
+        return null;
+    }
+  })();
+
   const canPick = (p: string) => {
     if (v.phase !== "use" || !mine || v.status[p] === "bust") return false;
-    if (pendingAct === "steal" && p === me) return false;
-    return true;
+    return !(pendingAct === "steal" && p === me);
   };
   const toggle = (player: string, cardId: string) =>
     setPicks((now) => {
@@ -106,66 +157,106 @@ export function FlipoutGame({ view, room, paused, act }: GameProps) {
       const others = now.filter((x) => x.player !== player);
       return [...others, { player, cardId }].slice(-need);
     });
-
-  const line = (e: Event): string | null => {
-    const c = e.card ? `「${cardLabel(e.card)}」` : "";
-    switch (e.kind) {
-      case "draw":
-        return `${name(e.by)} 翻到 ${c}`;
-      case "bust":
-        return `${name(e.by)} 翻重了，爆掉！`;
-      case "stay":
-        return `${name(e.by)} 停了`;
-      case "flip7":
-        return `${name(e.by)} 集齐七张不同的数字！`;
-      case "give":
-        return `${name(e.by)} 把 ${c} 给了 ${e.target === e.by ? "自己" : name(e.target ?? "")}`;
-      case "steal":
-        return `${name(e.by)} 偷走了 ${name(e.target ?? "")} 的 ${c}`;
-      case "discard":
-        return `${name(e.by)} 弃掉了 ${name(e.target ?? "")} 的 ${c}`;
-      case "swap":
-        return `${name(e.by)} 让 ${c} 和「${e.other ? cardLabel(e.other) : ""}」换了位置`;
-      case "wipe":
-        return `${name(e.by)} 拿到厄运 7，面前其它牌全没了`;
-      case "fizzle":
-        return `${name(e.by)} 的 ${c} 没有可用的对象，作废`;
-    }
-  };
+  const targets = [me, ...inPlay.filter((p) => p !== me)].filter((p) => inPlay.includes(p));
 
   return (
-    <div className="game wide flipout">
-      <GameHead
-        label={`第 ${v.round} 轮 · 目标 ${v.target} 分`}
-        deadlineAt={live ? v.deadlineAt : null}
-        paused={paused}
-      />
+    <div className="game flipout">
+      <div className="game-head flip-head">
+        <span className="flip-count">
+          第 <b>{v.round}</b> 轮
+        </span>
+        <span className="flip-goal">到 {v.target} 分</span>
+        {seconds != null && <span className={seconds <= 5 ? "tag timer urgent" : "tag timer"}>{seconds}s</span>}
+      </div>
 
-      {v.pending && live && (
-        <div className="flip-pending">
-          <CardChip card={v.pending.card} />
-          <span>
-            {mine ? "你" : name(v.pending.by)}翻到了这张牌。
-            {pendingAct ? ACT_HELP[pendingAct] : "减分牌：留给自己，或者塞给任何还没爆的人。"}
-          </span>
-          {mine && v.phase === "assign" && (
-            <span className="host-row">
-              {inPlay.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={p === me ? "" : "primary"}
-                  onClick={() => go({ type: "give", target: p })}
-                >
-                  给{p === me ? "自己" : name(p)}
+      <div className="flip-sheet">
+        <div className="flip-row flip-cols">
+          <span className="flip-who">牌堆 {v.deckLeft}</span>
+          <span className="flip-now">这轮</span>
+          <span className="flip-total">总分</span>
+        </div>
+        {v.players.map((p) => {
+          const cards = v.cards[p] ?? [];
+          const numbers = cards.filter((c) => c.kind === "num");
+          const mods = cards.filter((c) => c.kind === "mod");
+          const status = v.status[p];
+          const red = status === "bust" ? repeats(cards) : new Set<string>();
+          const won = v.winners.includes(p);
+          const held = deciding === p && p !== me ? v.pending?.card : undefined;
+          const tag = won ? "赢" : v.flip7 === p ? `七张 +15` : status === "stayed" ? "停" : null;
+          const points = over ? (v.roundScores?.[p] ?? 0) : (v.preview[p] ?? 0);
+          const cls = `flip-row${p === acting ? " turn" : ""}${status === "bust" ? " bust" : ""}${
+            status === "stayed" ? " stayed" : ""
+          }${p === me ? " mine" : ""}${won || v.flip7 === p ? " win" : ""}`;
+          const face = (c: Card) => (
+            <CardFace
+              key={c.id}
+              card={c}
+              mark={
+                [
+                  picks.some((x) => x.cardId === c.id) && "picked",
+                  red.has(c.id) && "repeat",
+                  fresh.has(c.id) && "fresh",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              onPick={canPick(p) ? () => toggle(p, c.id) : undefined}
+            />
+          );
+          return (
+            <div key={p} className={cls}>
+              <span className="flip-who">
+                <Avatar room={room} id={p} size="s" />
+                <span className="flip-name">{name(p)}</span>
+                {tag && <span className="flip-tag">{tag}</span>}
+              </span>
+              <span className="flip-now">{status === "bust" ? "爆" : over ? `+${points}` : points}</span>
+              <span className="flip-total">{v.totals[p] ?? 0}</span>
+              <span className="flip-hand">
+                {numbers.map(face)}
+                {Array.from({ length: Math.max(0, FLIP_TARGET - numbers.length) }, (_, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: empty places have no identity
+                  <span key={i} className="flip-card slot" />
+                ))}
+                {mods.length > 0 && <span className="flip-gap" />}
+                {mods.map(face)}
+                {held && <CardFace card={held} mark="held" />}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {live && (
+        <div className="flip-dock">
+          {myTurn && (
+            <>
+              <button type="button" className="primary hit" onClick={() => go({ type: "hit" })}>
+                再翻一张
+              </button>
+              <button type="button" className="stay" disabled={holdsZero} onClick={() => go({ type: "stay" })}>
+                {holdsZero ? "有 0 不能停" : `停，拿 ${v.preview[me] ?? 0} 分`}
+              </button>
+            </>
+          )}
+          {mine && v.phase === "assign" && v.pending && (
+            <>
+              <span className="flip-ask">
+                <CardFace card={v.pending.card} /> 给
+              </span>
+              {targets.map((p) => (
+                <button key={p} type="button" onClick={() => go({ type: "give", target: p })}>
+                  {p === me ? "自己" : name(p)}
                 </button>
               ))}
-            </span>
+            </>
           )}
-          {mine && v.phase === "use" && (
-            <span className="host-row">
-              <span className="muted small">
-                在下面点{need === 2 ? "两位玩家各一张牌" : "一张牌"}（已选 {picks.length}/{need}）
+          {mine && v.phase === "use" && v.pending && (
+            <>
+              <span className="flip-ask">
+                <CardFace card={v.pending.card} />
+                {need === 2 ? "点两个人的各一张" : pendingAct === "steal" ? "点别人的一张" : "点一张"}
               </span>
               <button
                 type="button"
@@ -175,82 +266,16 @@ export function FlipoutGame({ view, room, paused, act }: GameProps) {
               >
                 确定
               </button>
-            </span>
+            </>
           )}
-          {!mine && <span className="muted">等 {name(v.pending.by)} 决定…</span>}
+          {aside && <p className="flip-aside">{aside}</p>}
         </div>
       )}
 
-      {v.phase === "turn" && (
-        <div className="flip-turn">
-          {myTurn ? (
-            <span className="host-row">
-              <button type="button" className="primary" onClick={() => go({ type: "hit" })}>
-                再翻一张
-              </button>
-              <button type="button" disabled={holdsZero} onClick={() => go({ type: "stay" })}>
-                {holdsZero ? "有 0 不能停" : `停（这轮拿 ${v.preview[me] ?? 0} 分）`}
-              </button>
-            </span>
-          ) : (
-            <span className="muted">等 {name(v.current)} 决定翻不翻…</span>
-          )}
-          <span className="muted small">牌堆还有 {v.deckLeft} 张</span>
-        </div>
-      )}
-
-      <Seats
-        room={room}
-        ids={v.players}
-        current={v.phase === "turn" ? v.current : (v.pending?.by ?? null)}
-        out={v.players.filter((p) => v.status[p] === "bust")}
-        win={v.winners.length ? v.winners : v.flip7 ? [v.flip7] : []}
-        note={(p) => (
-          <span className="tag">
-            {v.status[p] === "bust" ? "爆了 · " : v.status[p] === "stayed" ? "已停 · " : ""}
-            {over ? `这轮 +${v.roundScores?.[p] ?? 0}` : `这轮 ${v.preview[p] ?? 0}`} · 总 {v.totals[p] ?? 0}
-          </span>
-        )}
-      >
-        {(p) =>
-          (v.cards[p] ?? []).length === 0 ? (
-            <span className="muted small">面前没有牌</span>
-          ) : (
-            (v.cards[p] ?? []).map((c) => (
-              <CardChip
-                key={c.id}
-                card={c}
-                picked={picks.some((x) => x.cardId === c.id)}
-                onPick={canPick(p) ? () => toggle(p, c.id) : undefined}
-              />
-            ))
-          )
-        }
-      </Seats>
-
-      <ul className="flip-log">
-        {[...v.log]
-          .reverse()
-          .slice(0, 5)
-          .map((e, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a short rolling log
-            <li key={i} className={i === 0 ? "" : "muted small"}>
-              {line(e)}
-            </li>
-          ))}
-      </ul>
-      <p className="muted small">
-        翻到面前已有的数字就爆，这轮 0 分。集齐 7 张不同的数字，这轮立刻结束并 +15。算分顺序：数字相加 → ÷2 →
-        减分牌，最低 0 分。
-      </p>
-      {v.phase === "roundOver" && (
-        <p className="answer">这一轮结束{v.flip7 ? `：${name(v.flip7)} 集齐了七张！` : "。"}</p>
-      )}
-      {v.phase === "gameOver" && <p className="answer">{v.winners.map(name).join("、")} 总分最高，赢了！</p>}
-      <HostControls isHost={room.me.isHost} waitNote={over ? "等待房主继续…" : undefined}>
+      <HostControls isHost={room.me.isHost} waitNote={over ? "等房主继续" : undefined}>
         {over && (
           <button type="button" className="primary" disabled={paused} onClick={() => go({ type: "next" })}>
-            {v.phase === "gameOver" ? "结束并回到大厅" : "下一轮"}
+            {v.phase === "gameOver" ? "回大厅" : "下一轮"}
           </button>
         )}
       </HostControls>

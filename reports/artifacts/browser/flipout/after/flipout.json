@@ -1,0 +1,76 @@
+{
+  "name": "flipout",
+  "base": "http://127.0.0.1:3198",
+  "roomId": "room_-cQcxEC_0sxm",
+  "theme": null,
+  "at": "2026-12-15T01:47:33.061Z",
+  "results": [
+    {
+      "id": "F01-轮到我",
+      "text": "轮到我：再翻一张或停",
+      "ok": true,
+      "evidence": "F01-轮到我-1.png"
+    },
+    {
+      "id": "F02-等别人",
+      "text": "轮到别人",
+      "ok": true,
+      "evidence": "F02-等别人-1.png"
+    },
+    {
+      "id": "F03-有人爆了",
+      "text": "有人翻重爆掉",
+      "ok": true,
+      "evidence": "F03-有人爆了-1.png"
+    },
+    {
+      "id": "F05-减分牌-给谁",
+      "text": "翻到减分牌，选给谁",
+      "ok": true,
+      "evidence": "F05-减分牌-给谁-1.png"
+    },
+    {
+      "id": "F06-减分牌-别人在选",
+      "text": "别人翻到减分牌，等他选",
+      "ok": true,
+      "evidence": "F06-减分牌-别人在选-1.png"
+    },
+    {
+      "id": "F09-一轮结束-房主",
+      "text": "一轮结束，房主视角",
+      "ok": true,
+      "evidence": "F09-一轮结束-房主-1.png"
+    },
+    {
+      "id": "F10-一轮结束-玩家",
+      "text": "一轮结束，玩家视角",
+      "ok": true,
+      "evidence": "F10-一轮结束-玩家-1.png"
+    },
+    {
+      "id": "F08-行动牌-选牌",
+      "text": "翻到「swap」，选牌",
+      "ok": true,
+      "evidence": "F08-行动牌-选牌-1.png"
+    },
+    {
+      "id": "F04-面前很多张",
+      "text": "面前已经五张以上",
+      "ok": true,
+      "evidence": "F04-面前很多张-1.png"
+    },
+    {
+      "id": "F12-整局结束-房主",
+      "text": "整局结束，房主视角",
+      "ok": true,
+      "evidence": "F12-整局结束-房主-1.png"
+    },
+    {
+      "id": "F13-整局结束-玩家",
+      "text": "整局结束，玩家视角",
+      "ok": true,
+      "evidence": "F13-整局结束-玩家-1.png"
+    }
+  ],
+  "problems": []
+}

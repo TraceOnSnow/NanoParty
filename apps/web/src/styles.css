@@ -4861,6 +4861,7 @@ span.seven-card {
 }
 .flip-card.act {
   background: #d9ecff;
+  color: #14213d;
   font-size: 13px;
 }
 .flip-card.zero,
@@ -4883,16 +4884,220 @@ button.flip-card:hover {
   outline: 3px solid var(--accent);
   transform: translateY(-5px);
 }
-.flip-pending,
-.flip-turn {
+/* The sheet: one row per player, names and points on the first line, cards on the second. */
+.flipout {
+  gap: 12px;
+}
+.flip-head {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 12px;
+}
+.flip-head .timer {
+  margin-left: auto;
+}
+.flip-count {
+  font-size: 15px;
+  color: var(--muted);
+}
+.flip-count b {
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.flip-goal {
+  font-size: 13px;
+  color: var(--muted);
+}
+.flip-sheet {
+  display: flex;
+  flex-direction: column;
+}
+.flip-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  grid-template-areas: "who now total" "hand hand hand";
+  align-items: center;
+  gap: 6px 4px;
+  padding: 8px 8px 10px;
+  border-top: 1px solid var(--line);
+}
+.flip-row.flip-cols {
+  grid-template-areas: "who now total";
+  padding-top: 0;
+  padding-bottom: 4px;
+  border-top: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.flip-who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.flip-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.flip-tag {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.flip-now,
+.flip-total {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.flip-now {
+  grid-area: now;
+}
+.flip-total {
+  grid-area: total;
+}
+.flip-row:not(.flip-cols) .flip-now {
+  font-size: 18px;
+  font-weight: 800;
+}
+.flip-row:not(.flip-cols) .flip-total {
+  font-size: 15px;
+  color: var(--muted);
+}
+.flip-hand {
+  grid-area: hand;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+}
+/* Whose move it is: a bar down the side, the name in the accent colour. */
+.flip-row.turn {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.flip-row.turn .flip-name {
+  color: var(--accent-text, var(--accent));
+  font-weight: 700;
+}
+.flip-row.mine .flip-name {
+  font-weight: 700;
+}
+.flip-row.bust .flip-name,
+.flip-row.bust .flip-tag {
+  color: var(--muted);
+}
+.flip-row.bust .flip-now {
+  color: var(--bad);
+}
+.flip-row.bust .flip-card:not(.repeat) {
+  opacity: 0.35;
+}
+.flip-row.win .flip-tag {
+  color: var(--accent-text, var(--accent));
+  font-weight: 700;
+}
+.flip-row.win .flip-total {
+  color: var(--ink);
+  font-weight: 800;
+}
+.flip-sheet .flip-card,
+.flip-dock .flip-card {
+  flex-direction: column;
+  min-width: 32px;
+  height: 40px;
+  margin: 0;
+  padding: 0 4px;
+  line-height: 1;
+}
+.flip-card small {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 600;
+}
+/* Cards you can pick stay cards in every theme, not the theme's round buttons. */
+[data-theme] .flipout button.flip-card {
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+}
+[data-theme] .flipout .flip-card.act {
+  color: #14213d;
+}
+[data-theme] .flipout button.flip-card.mod {
+  background: var(--bad-soft, #ffd9d9);
+}
+[data-theme] .flipout button.flip-card:is(.zero, .unlucky) {
+  background: #2b2540;
+  color: #fff;
+}
+[data-theme] .flipout button.flip-card:is(.lucky, :active) {
+  background: var(--hl, #ffe9a8);
+}
+[data-theme] .flipout button.flip-card.picked {
+  outline: 3px solid var(--accent);
+  transform: translateY(-5px);
+}
+/* A number still missing to seven. */
+.flip-card.slot {
+  border: 1.5px dashed var(--line);
+  background: none;
+  box-shadow: none;
+}
+.flip-gap {
+  width: 6px;
+}
+/* The card that just arrived. */
+.flip-card.fresh {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 0 var(--accent);
+}
+/* The two cards with the same number that busted this player. */
+.flip-card.repeat {
+  border-color: var(--bad);
+  background: var(--bad-soft, #ffd9d9);
+  color: var(--bad);
+  box-shadow: 0 2px 0 var(--bad);
+}
+/* A card the player has drawn and still has to hand out or use. */
+.flip-card.held {
+  border-style: dashed;
+  box-shadow: none;
+  transform: rotate(-6deg);
+}
+.flip-dock {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--card);
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
+  gap: 8px;
+}
+.flip-dock .hit {
+  flex: 2 1 0;
+  min-height: 52px;
+  font-size: 18px;
+}
+.flip-dock .stay {
+  flex: 1 1 0;
+  min-height: 52px;
+  white-space: nowrap;
+}
+.flip-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.flip-aside {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 .flip-log {
   margin: 0;
