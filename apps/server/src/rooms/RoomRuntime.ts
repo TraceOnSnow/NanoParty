@@ -167,9 +167,9 @@ export class RoomRuntime implements AgentRoomPort {
   private hostAwaySince: number | null = null;
   private hostTimer: NodeJS.Timeout | null = null;
   /** The results screen the game will leave by itself, and when. */
-  private autoNext: { key: string; at: number } | null = null;
+  private autoNext: { key: string; screen: string; at: number } | null = null;
   private autoNextTimer: NodeJS.Timeout | null = null;
-  /** A results screen someone asked to stay on. */
+  /** A results screen someone asked to stay on (whatever the wait is set to afterwards). */
   private autoHeld: string | null = null;
   /** Whether the host's step on a given results screen ends the game (checked once per screen). */
   private finishesAt: { key: string; finishes: boolean } | null = null;
@@ -770,7 +770,7 @@ export class RoomRuntime implements AgentRoomPort {
         const seg = this.segment;
         if (!seg || seg.id !== command.segmentId) return { ok: false, error: "这局游戏已经结束" };
         if (!this.autoNext) return { ok: true };
-        this.autoHeld = this.autoNext.key;
+        this.autoHeld = this.autoNext.screen;
         this.logEvent("game.holdAutoNext", playerId);
         this.broadcast();
         return { ok: true };
@@ -1113,8 +1113,9 @@ export class RoomRuntime implements AgentRoomPort {
     if (this.pending.length > 0 || this.judging) return null;
     const action = seg.module.resultsAction?.(seg.state);
     if (!action) return null;
-    const key = `${seg.id}:${seconds}:${JSON.stringify(action)}`;
-    if (key === this.autoHeld) return null;
+    const screen = `${seg.id}:${JSON.stringify(action)}`;
+    if (screen === this.autoHeld) return null;
+    const key = `${seconds}:${screen}`;
     if (this.finishesAt?.key !== key) {
       const { result } = this.tryHostStep(seg, action);
       this.finishesAt = { key, finishes: !result.ok || !!result.finished };
@@ -1131,7 +1132,8 @@ export class RoomRuntime implements AgentRoomPort {
     this.autoNext = null;
     if (!key) return;
     const ms = this.prefs.autoNext * (this.deps.autoNextSecondMs ?? 1000);
-    this.autoNext = { key, at: this.now() + ms };
+    // The key is `<seconds>:<screen>`; a hold applies to the screen whatever the wait.
+    this.autoNext = { key, screen: key.slice(key.indexOf(":") + 1), at: this.now() + ms };
     this.autoNextTimer = setTimeout(() => {
       this.autoNextTimer = null;
       this.exclusive(() => this.runAutoNext(key)).catch((err) =>

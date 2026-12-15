@@ -79,4 +79,15 @@ describe("auto next round", { timeout: 60_000 }, () => {
     expect(await host.act({ type: "next", step: host.game.step })).toMatchObject({ ok: true });
     expect(host.game.round).toBe(2);
   });
+
+  it("keeps a held screen held when the host changes the wait", async () => {
+    const { host, guest, toReveal } = await liar();
+    await host.cmd({ type: "setPrefs", prefs: { autoNext: 8 } });
+    await toReveal();
+    await guest.cmd({ type: "holdAutoNext", segmentId: guest.view.segment?.id ?? "" });
+    expect(await host.cmd({ type: "setPrefs", prefs: { autoNext: 15 } })).toMatchObject({ ok: true });
+    expect(host.view.segment?.autoNextAt).toBeNull();
+    await sleep(SECOND * 30);
+    expect(host.game.round).toBe(1);
+  });
 });
