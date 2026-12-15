@@ -128,11 +128,13 @@
   box-shadow: none;
   color: var(--text);
 }
-[data-theme="arcade"] button:hover:not(:disabled) {
-  background: #211d48;
-  border-color: var(--sky);
-  box-shadow: 0 0 10px rgb(36 226 255 / 0.4);
-  transform: none;
+@media (hover: hover) {
+  [data-theme="arcade"] button:hover:not(:disabled) {
+    background: #211d48;
+    border-color: var(--sky);
+    box-shadow: 0 0 10px rgb(36 226 255 / 0.4);
+    transform: none;
+  }
 }
 [data-theme="arcade"] button:active:not(:disabled) {
   transform: translateY(1px);
@@ -150,10 +152,12 @@
   font-weight: 800;
   box-shadow: 0 0 14px rgb(255 63 180 / 0.5);
 }
-[data-theme="arcade"] button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #e8309f, #b8187a);
-  border-color: #ff8fd2;
-  box-shadow: 0 0 22px rgb(255 63 180 / 0.75);
+@media (hover: hover) {
+  [data-theme="arcade"] button.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #e8309f, #b8187a);
+    border-color: #ff8fd2;
+    box-shadow: 0 0 22px rgb(255 63 180 / 0.75);
+  }
 }
 [data-theme="arcade"] button.primary:disabled {
   background: #14122a;
@@ -418,10 +422,12 @@
   border-radius: 6px;
   box-shadow: 2px 2px 0 rgb(58 38 22 / 0.85);
 }
-[data-theme="kraft"] button:hover:not(:disabled) {
-  background: #fff3d6;
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 rgb(58 38 22 / 0.85);
+@media (hover: hover) {
+  [data-theme="kraft"] button:hover:not(:disabled) {
+    background: #fff3d6;
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 rgb(58 38 22 / 0.85);
+  }
 }
 [data-theme="kraft"] button:active:not(:disabled) {
   transform: translate(2px, 2px);
@@ -440,8 +446,10 @@
   font-weight: 700;
   letter-spacing: 0.12em;
 }
-[data-theme="kraft"] button.primary:hover:not(:disabled) {
-  background: #d24e35;
+@media (hover: hover) {
+  [data-theme="kraft"] button.primary:hover:not(:disabled) {
+    background: #d24e35;
+  }
 }
 [data-theme="kraft"] button.primary:disabled {
   background: #ece1c9;
@@ -620,11 +628,13 @@
   box-shadow: none;
   font-weight: 600;
 }
-[data-theme="mono"] button:hover:not(:disabled) {
-  background: #f0f0ed;
-  border-color: var(--ink);
-  transform: none;
-  box-shadow: none;
+@media (hover: hover) {
+  [data-theme="mono"] button:hover:not(:disabled) {
+    background: #f0f0ed;
+    border-color: var(--ink);
+    transform: none;
+    box-shadow: none;
+  }
 }
 [data-theme="mono"] button:active:not(:disabled) {
   background: #333333;
@@ -642,9 +652,11 @@
   font-weight: 700;
   letter-spacing: 0.02em;
 }
-[data-theme="mono"] button.primary:hover:not(:disabled) {
-  background: #1a36d6;
-  border-color: #1a36d6;
+@media (hover: hover) {
+  [data-theme="mono"] button.primary:hover:not(:disabled) {
+    background: #1a36d6;
+    border-color: #1a36d6;
+  }
 }
 [data-theme="mono"] button.primary:disabled {
   background: #f0f0ed;
@@ -825,11 +837,13 @@
   box-shadow: 4px 4px 0 var(--ink);
   font-weight: 700;
 }
-[data-theme="pocket"] button:hover:not(:disabled) {
-  background: var(--panel);
-  border-color: var(--ink);
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--ink);
+@media (hover: hover) {
+  [data-theme="pocket"] button:hover:not(:disabled) {
+    background: var(--panel);
+    border-color: var(--ink);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
 }
 [data-theme="pocket"] button:active:not(:disabled) {
   transform: translate(4px, 4px);
@@ -846,8 +860,10 @@
   color: #fff4e8;
   letter-spacing: 0.1em;
 }
-[data-theme="pocket"] button.primary:hover:not(:disabled) {
-  background: #b23a70;
+@media (hover: hover) {
+  [data-theme="pocket"] button.primary:hover:not(:disabled) {
+    background: #b23a70;
+  }
 }
 [data-theme="pocket"] button.primary:disabled {
   background: #cdd3bd;
