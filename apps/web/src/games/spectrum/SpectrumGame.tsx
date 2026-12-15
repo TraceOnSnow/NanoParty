@@ -4,7 +4,7 @@ import { Avatar, Who } from "../../components/Avatar.tsx";
 import { Candidates, type HistoryItem } from "../Candidates.tsx";
 import type { GameProps } from "../registry.tsx";
 import { useAct, useCountdown } from "../shared.ts";
-import { Progress } from "../ui.tsx";
+import { Progress, WaitNote } from "../ui.tsx";
 
 // Mirrors SpectrumView in @apr/games.
 interface SpectrumView {
@@ -277,7 +277,7 @@ export function SpectrumGame({ view, room, paused, act }: GameProps) {
               {v.totalRounds > 0 && v.round >= v.totalRounds ? "结束并回到大厅" : "下一轮"}
             </button>
           ) : (
-            <p className="muted">等待房主继续…</p>
+            <WaitNote text="等待房主继续…" />
           )}
         </>
       )}
