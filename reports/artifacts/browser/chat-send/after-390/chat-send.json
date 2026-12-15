@@ -1,0 +1,46 @@
+{
+  "name": "chat-send",
+  "base": "http://127.0.0.1:4475",
+  "roomId": "room_7Zglx2Ojn21E",
+  "theme": "mono",
+  "at": "2026-12-15T09:02:27.532Z",
+  "results": [
+    {
+      "id": "CS-01",
+      "text": "打字时输入框有焦点，底部标签让出位置",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "CS-02",
+      "text": "输入框有焦点时点一下「发送」就发出",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "CS-03",
+      "text": "发送后输入框清空、焦点留在输入框，标签仍让出位置",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "CS-04",
+      "text": "回车发送",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "CS-05",
+      "text": "输入框有焦点时点一下「发送并找 AI」就发出",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "CS-06",
+      "text": "离开输入框后底部标签回来",
+      "ok": true,
+      "evidence": null
+    }
+  ],
+  "problems": []
+}
