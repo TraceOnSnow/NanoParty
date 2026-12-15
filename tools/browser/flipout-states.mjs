@@ -25,6 +25,19 @@ async function shot(id, text, who) {
   await check(id, text, true, who);
 }
 const numbers = (cards) => cards.filter((c) => c.kind === "num").length;
+const done = new Set();
+/** Presses a button on a player's screen and checks that the server took the move. */
+async function press(id, text, who, selector) {
+  done.add(id);
+  const before = (await segment()).state.step;
+  await pages[who].locator(selector).first().click();
+  let after = before;
+  for (let t = 0; t < 30 && after === before; t++) {
+    await sleep(100);
+    after = (await segment())?.state.step ?? before + 1;
+  }
+  await check(id, text, after > before, who);
+}
 
 let seenBust = 0;
 let seenAction = 0;
@@ -54,6 +67,16 @@ for (let i = 0; i < 400 && taken.size < 12; i++) {
     }
     const live = s.players.filter((p) => s.status[p] !== "bust");
     const target = live.find((p) => p !== s.pending.by) ?? s.pending.by;
+    if (!done.has("FI-02")) {
+      const label = target === s.pending.by ? "自己" : names[indexOf(target)];
+      await press(
+        "FI-02",
+        `在界面上把翻到的牌给「${label}」，服务端收到`,
+        who,
+        `.flip-dock button:text-is("${label}")`,
+      );
+      continue;
+    }
     await act(who, { type: "gameAction", segmentId: seg.id, action: { type: "give", target, step: s.step } });
     continue;
   }
@@ -74,10 +97,21 @@ for (let i = 0; i < 400 && taken.size < 12; i++) {
     if (busts > seenBust) {
       const last = [...s.log].reverse().find((e) => e.kind === "bust");
       await shot("F03-有人爆了", "有人翻重爆掉", indexOf(last.by));
+      if (!done.has("FI-03")) {
+        done.add("FI-03");
+        const red = await pages[indexOf(last.by)].locator(".flip-row.bust .flip-card.repeat").count();
+        await check("FI-03", `爆掉的那一行标红了重复的牌（${red} 张）`, red >= 2, indexOf(last.by));
+      }
     }
     if (numbers(mine) >= 5) await shot("F04-面前很多张", "面前已经五张以上", who);
     const zero = mine.some((c) => c.kind === "num" && c.special === "zero");
     const hit = zero || numbers(mine) < (s.round === 1 ? 3 : 4 + (i % 3));
+    if (hit && !done.has("FI-01")) {
+      const quiet = (await pages[who].locator(".flipout .flip-log, .flipout p.muted").count()) === 0;
+      await check("FI-04", "游戏画面没有流水账和规则段落", quiet, who);
+      await press("FI-01", "在界面上按「再翻一张」，服务端收到", who, ".flip-dock .hit");
+      continue;
+    }
     await act(who, { type: "gameAction", segmentId: seg.id, action: { type: hit ? "hit" : "stay", step: s.step } });
   }
   seenBust = busts;
