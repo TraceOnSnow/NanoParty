@@ -1,0 +1,28 @@
+{
+  "name": "auto-next",
+  "base": "http://127.0.0.1:3199",
+  "roomId": "room_8GV_qdz6S83v",
+  "theme": "mono",
+  "at": "2026-12-15T01:35:25.122Z",
+  "results": [
+    {
+      "id": "AN-01",
+      "text": "房主菜单：选中「15 秒后自动」",
+      "ok": true,
+      "evidence": "AN-01-1.png"
+    },
+    {
+      "id": "AN-02",
+      "text": "一轮开盅后，所有人都看到「N 秒后继续」和「等一下」",
+      "ok": true,
+      "evidence": "AN-02-1.png"
+    },
+    {
+      "id": "AN-03",
+      "text": "有人按「等一下」后倒计时消失，停在这一轮的结果",
+      "ok": true,
+      "evidence": "AN-03-1.png"
+    }
+  ],
+  "problems": []
+}
