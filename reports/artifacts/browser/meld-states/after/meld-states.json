@@ -1,0 +1,58 @@
+{
+  "name": "meld-states",
+  "base": "http://127.0.0.1:3199",
+  "roomId": "room_bhj3QJgrqT30",
+  "theme": null,
+  "at": "2026-12-15T02:03:14.968Z",
+  "results": [
+    {
+      "id": "M01-第一手-轮到我",
+      "text": "第一手，轮到我（还没破冰）",
+      "ok": true,
+      "evidence": "M01-第一手-轮到我-1.png"
+    },
+    {
+      "id": "M02-第一手-等别人",
+      "text": "第一手，轮到别人",
+      "ok": true,
+      "evidence": "M02-第一手-等别人-1.png"
+    },
+    {
+      "id": "M03-中盘-轮到我",
+      "text": "桌上四组以上，轮到已破冰的我",
+      "ok": true,
+      "evidence": "M03-中盘-轮到我-1.png"
+    },
+    {
+      "id": "M04-中盘-选了牌",
+      "text": "选了手里一张和桌上一张",
+      "ok": true,
+      "evidence": "M04-中盘-选了牌-1.png"
+    },
+    {
+      "id": "M05-中盘-等别人",
+      "text": "桌上四组以上，轮到别人",
+      "ok": true,
+      "evidence": "M05-中盘-等别人-1.png"
+    },
+    {
+      "id": "M06-后半局-轮到我",
+      "text": "桌上十组以上，轮到我",
+      "ok": true,
+      "evidence": "M06-后半局-轮到我-1.png"
+    },
+    {
+      "id": "M07-结束-房主",
+      "text": "整局结束，房主视角",
+      "ok": true,
+      "evidence": "M07-结束-房主-1.png"
+    },
+    {
+      "id": "M08-结束-玩家",
+      "text": "整局结束，玩家视角",
+      "ok": true,
+      "evidence": "M08-结束-玩家-1.png"
+    }
+  ],
+  "problems": []
+}
