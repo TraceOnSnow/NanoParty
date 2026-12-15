@@ -1,0 +1,64 @@
+{
+  "name": "dish-states",
+  "base": "http://127.0.0.1:3198",
+  "roomId": "room_2iw9wCke9UUx",
+  "theme": null,
+  "at": "2026-12-15T02:54:03.196Z",
+  "results": [
+    {
+      "id": "D01-轮到我递牌",
+      "text": "轮到我选牌、声称、递给谁",
+      "ok": true,
+      "evidence": "D01-轮到我递牌-1.png"
+    },
+    {
+      "id": "D02-等别人递牌",
+      "text": "等别人递牌",
+      "ok": true,
+      "evidence": "D02-等别人递牌-1.png"
+    },
+    {
+      "id": "D03-收到牌",
+      "text": "收到牌：判断或偷看",
+      "ok": true,
+      "evidence": "D03-收到牌-1.png"
+    },
+    {
+      "id": "D04-别人在判断",
+      "text": "别人在判断",
+      "ok": true,
+      "evidence": "D04-别人在判断-1.png"
+    },
+    {
+      "id": "D05-翻开之后",
+      "text": "上一张翻开之后",
+      "ok": true,
+      "evidence": "D05-翻开之后-1.png"
+    },
+    {
+      "id": "D06-偷看后转手",
+      "text": "偷看之后选给谁",
+      "ok": true,
+      "evidence": "D06-偷看后转手-1.png"
+    },
+    {
+      "id": "D07-有人三张",
+      "text": "有人面前同一种三张",
+      "ok": true,
+      "evidence": "D07-有人三张-1.png"
+    },
+    {
+      "id": "D08-结束-房主",
+      "text": "一局结束，房主视角",
+      "ok": true,
+      "evidence": "D08-结束-房主-1.png"
+    },
+    {
+      "id": "D09-结束-玩家",
+      "text": "一局结束，玩家视角",
+      "ok": true,
+      "evidence": "D09-结束-玩家-1.png"
+    }
+  ],
+  "problems": []
+}

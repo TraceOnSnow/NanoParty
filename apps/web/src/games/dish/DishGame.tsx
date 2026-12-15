@@ -1,8 +1,9 @@
+import { DISH_LIMIT } from "@apr/games";
 import { useEffect, useState } from "react";
+import { Avatar } from "../../components/Avatar.tsx";
 import type { GameProps } from "../registry.tsx";
-import { useAct } from "../shared.ts";
-import { Seats } from "../table.tsx";
-import { GameHead, HostControls, useNames } from "../ui.tsx";
+import { useAct, useCountdown } from "../shared.ts";
+import { HostControls, lastRound, useNames } from "../ui.tsx";
 
 interface View {
   game: number;
@@ -22,6 +23,26 @@ interface View {
   deadlineAt: number | null;
 }
 
+/** A kind in front of a player: its name and one dot per card, out of the four that lose. */
+function Pile({ kind, n, fresh }: { kind: string; n: number; fresh: boolean }) {
+  return (
+    <span className={`dish-pile${n >= DISH_LIMIT - 1 ? " danger" : ""}${fresh ? " fresh" : ""}`}>
+      {kind}
+      <span className="dish-dots" role="img" aria-label={`${n} 张`}>
+        {Array.from({ length: DISH_LIMIT }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: dots have no identity
+          <i key={i} className={i < n ? "on" : ""} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * One row per player: name, cards in hand, and the dishes face up in front of them with a dot
+ * per card out of four. The card on its way sits above the rows with what it is said to be; the
+ * one who holds it answers at the bottom, where your own hand is.
+ */
 export function DishGame({ view, room, paused, act }: GameProps) {
   const v = view as View;
   const name = useNames(room);
@@ -39,6 +60,7 @@ export function DishGame({ view, room, paused, act }: GameProps) {
   }, [v.step]);
 
   const live = v.phase === "offer" || v.phase === "respond" || v.phase === "relay";
+  const seconds = useCountdown(paused || !live ? null : v.deadlineAt);
   const offering = v.phase === "offer" && v.current === me && !paused;
   const holding = v.pass?.holder === me && !paused;
   const relaying = v.phase === "relay" && holding;
@@ -48,141 +70,163 @@ export function DishGame({ view, room, paused, act }: GameProps) {
   const hand = v.myHand ?? [];
   const grouped = v.kinds.map((k) => ({ k, n: hand.filter((c) => c === k).length })).filter((g) => g.n > 0);
   const ready = !!claim && !!target && (relaying || !!kind);
+  const acting = !live ? null : (v.pass?.holder ?? v.current);
+  // The card that was just turned over, until the next one is on its way.
+  const shown = v.pass ? null : v.last;
 
   return (
-    <div className="game wide dish">
-      <GameHead
-        label={`第 ${v.game} 局 / 共 ${v.totalGames} 局`}
-        deadlineAt={live ? v.deadlineAt : null}
-        paused={paused}
-      />
+    <div className="game dish">
+      <div className="game-head dish-head">
+        {v.totalGames > 1 && (
+          <span className="dish-count">
+            第 <b>{v.game}</b> 局 / {v.totalGames}
+          </span>
+        )}
+        {seconds != null && <span className={seconds <= 5 ? "tag timer urgent" : "tag timer"}>{seconds}s</span>}
+      </div>
 
       {v.pass && (
         <div className="dish-pass">
-          <span className="dish-card back">{v.pass.card ?? "？"}</span>
-          <span>
-            {name(v.pass.sender)} 把这张牌推给 {name(v.pass.holder)}，说：
-            <strong>「这是{v.pass.claim}」</strong>
-            {v.pass.card && (
-              <span className="muted small">
-                {" "}
-                （你看过，它其实是{v.pass.card}，{v.pass.card === v.pass.claim ? "说的是实话" : "在骗人"}）
-              </span>
-            )}
+          <span className="dish-card back">{v.pass.card ?? ""}</span>
+          <span className="dish-claim">
+            <small>
+              {name(v.pass.sender)} → {name(v.pass.holder)}
+            </small>
+            「{v.pass.claim}」
           </span>
         </div>
       )}
-      {v.phase === "respond" &&
-        (holding ? (
-          <div className="host-row">
-            <button type="button" className="primary" onClick={() => go({ type: "call", truth: true })}>
-              是真的
-            </button>
-            <button type="button" className="primary" onClick={() => go({ type: "call", truth: false })}>
-              在骗人
-            </button>
-            <button type="button" disabled={unseen.length === 0} onClick={() => go({ type: "peek" })}>
-              {unseen.length === 0 ? "所有人都看过了，只能判断" : "偷看一眼，甩给别人"}
-            </button>
-          </div>
-        ) : (
-          <p className="muted">等 {name(v.pass?.holder ?? "")} 判断真假，或者偷看后甩给别人…</p>
-        ))}
-      {v.phase === "relay" && !holding && <p className="muted">{name(v.pass?.holder ?? "")} 偷看了，正在决定甩给谁…</p>}
-      {v.phase === "offer" && !offering && <p className="muted">等 {name(v.current)} 选一张牌推出去…</p>}
-
-      {choosing && (
-        <div className="dish-form">
-          {offering && (
-            <div>
-              <span className="muted small">① 选一张要推出去的牌</span>
-              <div className="host-row">
-                {grouped.map((g) => (
-                  <button
-                    key={g.k}
-                    type="button"
-                    className={`dish-card${kind === g.k ? " picked" : ""}`}
-                    onClick={() => setKind(g.k)}
-                  >
-                    {g.k}
-                    <em>×{g.n}</em>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <div>
-            <span className="muted small">{offering ? "②" : "①"} 你要说它是什么（可以说谎）</span>
-            <div className="host-row">
-              {v.kinds.map((k) => (
-                <button key={k} type="button" className={claim === k ? "primary" : ""} onClick={() => setClaim(k)}>
-                  {k}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <span className="muted small">{offering ? "③" : "②"} 推给谁</span>
-            <div className="host-row">
-              {targets.map((p) => (
-                <button key={p} type="button" className={target === p ? "primary" : ""} onClick={() => setTarget(p)}>
-                  {name(p)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="primary wide"
-            disabled={!ready}
-            onClick={() => go(offering ? { type: "offer", kind, target, claim } : { type: "relay", target, claim })}
-          >
-            {ready ? `推给 ${name(target ?? "")}，说「这是${claim}」` : "三样都选好再推"}
-          </button>
+      {shown && (
+        <div className="dish-pass shown">
+          <span className="dish-card">{shown.card}</span>
+          <span className="dish-claim">
+            <small>{name(shown.sender)} 说是</small>「{shown.claim}」
+          </span>
+          <span className="dish-taker">→ {name(shown.taker)}</span>
         </div>
       )}
 
-      {v.last && (
-        <p className={v.phase === "gameOver" ? "answer" : "muted"}>
-          {name(v.last.caller)} 说 {name(v.last.sender)} {v.last.truth ? "说的是真的" : "在骗人"}。翻开是「{v.last.card}
-          」（
-          {name(v.last.sender)} 说的是「{v.last.claim}」）——{name(v.last.taker)} 收下这张牌。
-        </p>
-      )}
-      {v.phase === "gameOver" && v.loser && (
-        <p className="answer">
-          {name(v.loser)} 输了：{v.lostBy === "four" ? "面前有四张一样的。" : "轮到开始却没有手牌了。"}
-        </p>
+      <ul className="dish-rows">
+        {v.players.map((p) => {
+          const pile = v.kinds.map((k) => [k, v.table[p]?.[k] ?? 0] as const).filter(([, n]) => n > 0);
+          const cls = `${p === acting ? "turn" : ""}${p === me ? " mine" : ""}${p === v.loser ? " lost" : ""}`;
+          return (
+            <li key={p} className={cls}>
+              <span className="dish-who">
+                <Avatar room={room} id={p} size="s" />
+                <span className="dish-name">{name(p)}</span>
+                {p === v.loser && <span className="dish-lost">输</span>}
+                {v.pass?.seen.includes(p) && p !== v.pass.holder && <span className="dish-seen">看过</span>}
+                <span className="dish-hand-count">手里 {v.handCounts[p] ?? 0}</span>
+              </span>
+              {pile.length > 0 && (
+                <span className="dish-piles">
+                  {pile.map(([k, n]) => (
+                    <Pile key={k} kind={k} n={n} fresh={shown?.taker === p && shown.card === k} />
+                  ))}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {live && (
+        <div className="dish-dock">
+          {v.phase === "respond" && holding && (
+            <div className="dish-answer">
+              <button type="button" className="primary" onClick={() => go({ type: "call", truth: true })}>
+                是真的
+              </button>
+              <button type="button" className="primary" onClick={() => go({ type: "call", truth: false })}>
+                在骗人
+              </button>
+              {unseen.length > 0 && (
+                <button type="button" onClick={() => go({ type: "peek" })}>
+                  偷看，转给别人
+                </button>
+              )}
+            </div>
+          )}
+          {hand.length > 0 && (
+            <div className="dish-choice">
+              <span>{offering ? "递哪张" : "手里"}</span>
+              <div className="dish-hand">
+                {grouped.map((g) =>
+                  offering ? (
+                    <button
+                      key={g.k}
+                      type="button"
+                      className={`dish-card${kind === g.k ? " picked" : ""}`}
+                      aria-pressed={kind === g.k}
+                      onClick={() => setKind(g.k)}
+                    >
+                      {g.k}
+                      <em>{g.n}</em>
+                    </button>
+                  ) : (
+                    <span key={g.k} className="dish-card">
+                      {g.k}
+                      <em>{g.n}</em>
+                    </span>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+          {choosing && (
+            <>
+              <div className="dish-choice">
+                <span>说是</span>
+                <div className="dish-kinds">
+                  {v.kinds.map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={claim === k ? "primary" : ""}
+                      aria-pressed={claim === k}
+                      onClick={() => setClaim(k)}
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="dish-choice">
+                <span>给</span>
+                <div className="dish-targets">
+                  {targets.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={target === p ? "primary" : ""}
+                      aria-pressed={target === p}
+                      onClick={() => setTarget(p)}
+                    >
+                      {name(p)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+          {choosing && (
+            <button
+              type="button"
+              className="primary dish-send"
+              disabled={!ready}
+              onClick={() => go(offering ? { type: "offer", kind, target, claim } : { type: "relay", target, claim })}
+            >
+              {target ? `递给 ${name(target)}` : "递出去"}
+            </button>
+          )}
+        </div>
       )}
 
-      <Seats
-        room={room}
-        ids={v.players}
-        current={live ? (v.pass?.holder ?? v.current) : null}
-        out={v.loser ? [v.loser] : []}
-        note={(p) => <span className="tag">手牌 {v.handCounts[p] ?? 0}</span>}
-      >
-        {(p) => {
-          const pile = Object.entries(v.table[p] ?? {});
-          return pile.length === 0 ? (
-            <span className="muted small">面前还没有牌</span>
-          ) : (
-            pile.map(([k, n]) => (
-              <span key={k} className={`dish-card small${n >= 3 ? " danger" : ""}`}>
-                {k}
-                <em>×{n}</em>
-              </span>
-            ))
-          );
-        }}
-      </Seats>
-      {!choosing && hand.length > 0 && live && (
-        <p className="muted small">你的手牌：{grouped.map((g) => `${g.k}×${g.n}`).join("、")}</p>
-      )}
-      <HostControls isHost={room.me.isHost} waitNote={v.phase === "gameOver" ? "等待房主继续…" : undefined}>
+      <HostControls isHost={room.me.isHost} waitNote={v.phase === "gameOver" ? "等房主继续" : undefined}>
         {v.phase === "gameOver" && (
           <button type="button" className="primary" disabled={paused} onClick={() => go({ type: "next" })}>
-            {v.game >= v.totalGames ? "结束并回到大厅" : "下一局"}
+            {lastRound(v.game, v.totalGames) ? "回大厅" : "下一局"}
           </button>
         )}
       </HostControls>
