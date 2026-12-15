@@ -5233,8 +5233,17 @@ button.flip-card:hover {
 }
 .dish-taker {
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.3;
+}
+.dish-taker small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
 }
 .dish-pass.shown .dish-claim {
   font-size: 17px;

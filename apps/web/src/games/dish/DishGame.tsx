@@ -102,7 +102,12 @@ export function DishGame({ view, room, paused, act }: GameProps) {
           <span className="dish-claim">
             <small>{name(shown.sender)} 说是</small>「{shown.claim}」
           </span>
-          <span className="dish-taker">→ {name(shown.taker)}</span>
+          <span className="dish-taker">
+            <small>
+              {name(shown.caller)} {shown.taker === shown.sender ? "猜对" : "猜错"}
+            </small>
+            → {name(shown.taker)}
+          </span>
         </div>
       )}
 
