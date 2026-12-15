@@ -68,14 +68,21 @@ for (let i = 0; i < 800; i++) {
       await pages[who].locator(".meld-hand button.meld-tile").first().click();
       await pages[who].locator(".meld-table button.meld-tile").first().click();
       await shot("M04-中盘-选了牌", "选了手里一张和桌上一张", who);
-      // Moving them into a new set changes the turn's buttons; 重来 puts everything back.
       const page = pages[who];
-      await page.click(".meld-drop.new");
+      await check(
+        "MI-04",
+        "选了牌：主按钮是「另起一组」，「摸一张」退成次要按钮",
+        (await primaryLabel(page)) === "另起一组" &&
+          (await page.locator('.meld-actions button:not(.primary):text-is("摸一张")').count()) === 1,
+        who,
+      );
+      // Moving them into a new set changes the turn's buttons; 重来 puts everything back.
+      await page.click(".meld-actions button.meld-new");
       await sleep(300);
       const moved = await primaryLabel(page);
       await check(
         "MI-02",
-        `点「另起一组」：主按钮从「摸一张」变成「${moved}」，出现「重来」`,
+        `点「另起一组」：主按钮变成「${moved}」，出现「重来」`,
         moved !== "摸一张" && (await page.locator('.meld-actions button:text-is("重来")').count()) === 1,
         who,
       );

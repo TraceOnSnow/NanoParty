@@ -194,11 +194,6 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
             </div>
           );
         })}
-        {myTurn && picked.length > 0 && (
-          <button type="button" className="meld-drop new" onClick={() => move("new")}>
-            另起一组
-          </button>
-        )}
       </div>
 
       {v.myHand && live && (
@@ -231,7 +226,17 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
           </div>
           {myTurn && (
             <div className="meld-actions">
-              {busy ? (
+              {picked.length > 0 && !busy ? (
+                // Tiles in hand: what comes next is putting them down, not drawing.
+                <>
+                  <button type="button" className="primary meld-new" onClick={() => move("new")}>
+                    另起一组
+                  </button>
+                  <button type="button" onClick={() => send({ type: "draw", step: v.step })}>
+                    {v.poolLeft > 0 ? "摸一张" : "过"}
+                  </button>
+                </>
+              ) : busy ? (
                 <>
                   <button
                     type="button"
@@ -241,6 +246,11 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
                   >
                     {blocker ?? `出这 ${played} 张`}
                   </button>
+                  {picked.length > 0 && (
+                    <button type="button" className="meld-new" onClick={() => move("new")}>
+                      另起一组
+                    </button>
+                  )}
                   <button type="button" onClick={reset}>
                     重来
                   </button>

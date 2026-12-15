@@ -1,9 +1,9 @@
 {
   "name": "meld-states",
-  "base": "http://127.0.0.1:3199",
-  "roomId": "room_uGjPqyOG0pHD",
-  "theme": null,
-  "at": "2026-12-15T03:31:37.002Z",
+  "base": "http://127.0.0.1:4392",
+  "roomId": "room_OnspfVtFy2VR",
+  "theme": "mono",
+  "at": "2026-12-15T07:13:08.621Z",
   "results": [
     {
       "id": "M01-第一手-轮到我",
@@ -34,6 +34,12 @@
       "text": "选了手里一张和桌上一张",
       "ok": true,
       "evidence": "M04-中盘-选了牌-1.png"
+    },
+    {
+      "id": "MI-04",
+      "text": "选了牌：主按钮是「另起一组」，「摸一张」退成次要按钮",
+      "ok": true,
+      "evidence": "MI-04-1.png"
     },
     {
       "id": "MI-02",

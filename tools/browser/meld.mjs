@@ -27,7 +27,7 @@ await check(
   const s = await game();
   const page = pages[indexOf(s.current)];
   await page.locator(".meld-hand .meld-tile").first().click();
-  await click(page, ".meld-drop.new");
+  await click(page, ".meld-actions button.meld-new");
   const bad = (await has(page, ".meld-set.bad")) && (await page.locator(".host-row button.primary").isDisabled());
   await check("ME-02", "只摆一张牌：这一组标红，出牌按钮不可用", bad, indexOf(s.current));
   await click(page, 'button:has-text("重来")');
