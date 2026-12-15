@@ -3,6 +3,7 @@ import { Stickers } from "../answers.tsx";
 import type { GameProps } from "../registry.tsx";
 import { useAct, useCountdown } from "../shared.ts";
 import { Seats } from "../table.tsx";
+import { WaitNote } from "../ui.tsx";
 
 type Role = "civilian" | "undercover";
 const ROLE_LABEL: Record<Role, string> = { civilian: "平民", undercover: "卧底" };
@@ -235,7 +236,7 @@ export function UndercoverGame({ view, room, paused, act }: GameProps) {
           )}
         </div>
       ) : (
-        (v.phase === "result" || v.phase === "gameOver") && <p className="muted">等待房主继续…</p>
+        (v.phase === "result" || v.phase === "gameOver") && <WaitNote text="等待房主继续…" />
       )}
 
       {error && <p className="error">{error}</p>}

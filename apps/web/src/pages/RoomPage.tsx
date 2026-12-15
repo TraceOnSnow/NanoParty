@@ -13,6 +13,7 @@ import { TestBar } from "../components/TestBar.tsx";
 import { ThemeAdapt } from "../components/ThemeAdapt.tsx";
 import { PickPanel, pickOf } from "../games/PickPanel.tsx";
 import { customTopicFields, gameComponents } from "../games/registry.tsx";
+import { AutoNextContext } from "../games/ui.tsx";
 import { navigate } from "../router.ts";
 import { useRoom } from "../useRoom.ts";
 
@@ -210,12 +211,14 @@ export function RoomPage({ roomId }: { roomId: string }) {
                 />
               )}
               {pickOf(segment.view) ? null : (
-                <Game
-                  view={segment.view}
-                  room={view}
-                  paused={segment.status === "paused"}
-                  act={(action) => conn.command({ type: "gameAction", segmentId: segment.id, action })}
-                />
+                <AutoNextContext.Provider value={segment.autoNextAt !== null}>
+                  <Game
+                    view={segment.view}
+                    room={view}
+                    paused={segment.status === "paused"}
+                    act={(action) => conn.command({ type: "gameAction", segmentId: segment.id, action })}
+                  />
+                </AutoNextContext.Provider>
               )}
               {segment.rawScores.length > 0 && (
                 <p className="muted small raw-scores">

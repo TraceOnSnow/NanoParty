@@ -2,7 +2,7 @@ import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
 import { Avatar } from "../../components/Avatar.tsx";
 import type { GameProps } from "../registry.tsx";
 import { useCountdown } from "../shared.ts";
-import { Progress, useNames } from "../ui.tsx";
+import { Progress, useNames, WaitNote } from "../ui.tsx";
 
 // Mirrors EstimateView in @apr/games (kept local so the web app does not bundle game rules).
 interface EstimateView {
@@ -142,7 +142,7 @@ export function EstimateGame({ view, room, paused, act }: GameProps) {
               {v.totalRounds > 0 && v.round >= v.totalRounds ? "结束并回到大厅" : "下一轮"}
             </button>
           ) : (
-            <p className="muted">等待房主继续…</p>
+            <WaitNote text="等待房主继续…" />
           )}
         </>
       )}
