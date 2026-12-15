@@ -5452,9 +5452,153 @@ button.meld-tile {
   flex-wrap: wrap;
   gap: 5px 3px;
 }
-.meld .seat-body {
+.meld {
+  gap: 12px;
+}
+.meld-head {
+  justify-content: flex-start;
+  align-items: baseline;
+}
+.meld-head .timer {
+  margin-left: auto;
+}
+.meld-count {
+  font-size: 15px;
+  color: var(--muted);
+}
+.meld-count b {
+  font-size: 28px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* Everyone on one or two lines: name and tiles in hand; whose turn it is is underlined. */
+.meld-players {
+  display: flex;
   flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meld-players li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 0;
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+  color: var(--muted);
+}
+.meld-players li.turn {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+.meld-players li.mine .meld-name {
+  font-weight: 700;
+}
+.meld-players b {
+  color: var(--ink);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.meld-players i {
+  font-style: normal;
+  font-size: 12px;
+}
+.meld-end {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meld-end li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.meld-end li:first-child {
+  border-top: 0;
+}
+.meld-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.meld-won {
+  color: var(--accent-text, var(--accent));
+  font-weight: 700;
+  font-size: 13px;
+}
+.meld-left {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.meld-end li.win .meld-name {
+  font-weight: 700;
+}
+.meld-end .meld-hand {
   gap: 2px;
+}
+.meld-rack-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.meld-rack-head > span {
+  margin-right: auto;
+}
+.meld-rack-head b {
+  color: var(--ink);
+}
+.meld-actions {
+  display: flex;
+  gap: 8px;
+}
+.meld-actions .primary {
+  flex: 2 1 0;
+  min-height: 48px;
+}
+.meld-actions button:not(.primary) {
+  flex: 1 1 0;
+  min-height: 48px;
+  white-space: nowrap;
+}
+.meld button.quiet {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Tiles you can pick stay tiles in every theme, not the theme's round buttons. */
+[data-theme] .meld button.meld-tile {
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: var(--surface, #fff8e6);
+  box-shadow: 0 2px 0 var(--ink);
+  font-weight: 800;
+}
+[data-theme] .meld button.meld-tile.wild {
+  background: var(--cool-soft, #f3e3ff);
+}
+[data-theme] .meld button.meld-tile:is(.fresh, :active) {
+  background: var(--hl, #ffe9a8);
+}
+[data-theme] .meld button.meld-tile.picked {
+  outline: 3px solid var(--accent);
+  transform: translateY(-4px);
 }
 
 /* ---- converge: a sheet with one column per player and one row per try ---- */

@@ -1,9 +1,9 @@
 import { MELD_COLORS, MELD_OPENING, type MeldTile, meldFindSets, meldHandValue, meldShape } from "@apr/games";
 import { useEffect, useState } from "react";
+import { Avatar } from "../../components/Avatar.tsx";
 import type { GameProps } from "../registry.tsx";
-import { useAct } from "../shared.ts";
-import { Seats } from "../table.tsx";
-import { GameHead, HostControls, useNames } from "../ui.tsx";
+import { useAct, useCountdown } from "../shared.ts";
+import { HostControls, useNames } from "../ui.tsx";
 
 type Event =
   | { kind: "meld"; by: string; count: number; opening: boolean }
@@ -84,11 +84,11 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
     0,
   );
   const blocker = shapes.some((s) => !s)
-    ? "还有不成立的组（红框）"
+    ? "有组不成立"
     : played === 0
-      ? "还没出自己的牌"
+      ? "还没放自己的牌"
       : !opened && ownValue < MELD_OPENING
-        ? `第一次出牌要 ${MELD_OPENING} 点，现在 ${ownValue} 点`
+        ? `破冰还差 ${MELD_OPENING - ownValue} 点`
         : null;
 
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
@@ -102,42 +102,70 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
   }
   function suggest() {
     const found = meldFindSets(hand);
-    if (found.length === 0) return setError("手里没有现成的三张一组，试试拆桌上的牌，或者摸一张");
+    if (found.length === 0) return setError("手里没有现成的组");
     setDraft([...draft, ...found.map((set) => set.map((t) => t.id))]);
     setPicked([]);
   }
 
-  const line = (e: Event) =>
-    e.kind === "meld"
-      ? `${name(e.by)} ${e.opening ? "破冰，" : ""}出了 ${e.count} 张牌`
-      : e.kind === "draw"
-        ? `${name(e.by)} 摸了一张牌`
-        : `${name(e.by)} 出不了牌，过`;
+  const seconds = useCountdown(paused || !live ? null : v.deadlineAt);
+  const last = v.log.at(-1);
+  /** What the player before did, when it left nothing new on the table. */
+  const lastMove = (p: string) =>
+    live && last?.by === p && last.kind !== "meld" ? (last.kind === "draw" ? "+1" : "过") : null;
+  /** Something on the table differs from how it was at the start of the turn. */
+  const busy =
+    played > 0 ||
+    draft.length !== v.table.length ||
+    draft.some((ids, i) => ids.join() !== (v.table[i] ?? []).map((t) => t.id).join());
 
   return (
-    <div className="game wide meld">
-      <GameHead label={`牌堆 ${v.poolLeft} 张`} deadlineAt={live ? v.deadlineAt : null} paused={paused} />
-      <Seats room={room} ids={v.players} current={live ? v.current : null} win={v.winners}>
-        {(p) =>
-          v.hands ? (
-            <>
-              {[...(v.hands[p] ?? [])].sort(byColor).map((t) => (
-                <Tile key={t.id} tile={t} mark="small" />
-              ))}
-              <span className="muted small">
-                {(v.hands[p] ?? []).length === 0 ? "出完了" : `剩 ${meldHandValue(v.hands[p] ?? [])} 点`}
-              </span>
-            </>
-          ) : (
-            <span className="muted small">
-              {v.counts[p]} 张{v.opened[p] ? "" : " · 还没破冰"}
-            </span>
-          )
-        }
-      </Seats>
+    <div className="game meld">
+      <div className="game-head meld-head">
+        <span className="meld-count">
+          牌堆 <b>{v.poolLeft}</b>
+        </span>
+        {seconds != null && <span className={seconds <= 5 ? "tag timer urgent" : "tag timer"}>{seconds}s</span>}
+      </div>
+
+      {live ? (
+        <ul className="meld-players">
+          {v.players.map((p) => (
+            <li key={p} className={`${p === v.current ? "turn" : ""}${p === me ? " mine" : ""}`}>
+              <Avatar room={room} id={p} size="s" />
+              <span className="meld-name">{name(p)}</span>
+              <b>{v.counts[p]}</b>
+              {lastMove(p) && <i>{lastMove(p)}</i>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="meld-end">
+          {v.players.map((p) => {
+            const left = v.hands?.[p] ?? [];
+            const won = v.winners.includes(p);
+            return (
+              <li key={p} className={won ? "win" : ""}>
+                <span className="meld-who">
+                  <Avatar room={room} id={p} size="s" />
+                  <span className="meld-name">{name(p)}</span>
+                  {won && <span className="meld-won">赢</span>}
+                  <span className="meld-left">{left.length === 0 ? "出完了" : `剩 ${meldHandValue(left)} 点`}</span>
+                </span>
+                {left.length > 0 && (
+                  <span className="meld-hand">
+                    {[...left].sort(byColor).map((t) => (
+                      <Tile key={t.id} tile={t} mark="small" />
+                    ))}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <div className="meld-table">
-        {sets.length === 0 && <span className="muted">桌上还没有牌。</span>}
+        {sets.length === 0 && <span className="muted">桌上还没有牌</span>}
         {sets.map((ids, i) => {
           const shape = shapes[i];
           // A valid set is shown in order; one still being built keeps the order it was put in.
@@ -168,35 +196,26 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
         })}
         {myTurn && picked.length > 0 && (
           <button type="button" className="meld-drop new" onClick={() => move("new")}>
-            ＋ 另起一组
+            另起一组
           </button>
         )}
       </div>
 
-      {live && (
-        <p className="muted">
-          {myTurn
-            ? opened
-              ? "轮到你：点牌选中（手里的、桌上的都行），再点「放这」或「另起一组」。桌上的牌可以随便拆，最后每组都成立就行。"
-              : `轮到你：第一次出牌只能用自己的牌另起几组，合计至少 ${MELD_OPENING} 点；出不了就摸一张。`
-            : `等 ${name(v.current)} 出牌…`}
-        </p>
-      )}
       {v.myHand && live && (
         <div className="meld-dock">
           <div className="meld-rack">
-            <div className="host-row">
-              <span className="muted small">
-                你的牌（{hand.length} 张）{!opened && myTurn && ownValue > 0 ? ` · 已摆 ${ownValue} 点` : ""}
+            <div className="meld-rack-head">
+              <span>
+                你的牌 <b>{hand.length}</b>
               </span>
-              <button type="button" className="small" onClick={() => setSort(sort === "color" ? "number" : "color")}>
-                {sort === "color" ? "按数字排" : "按颜色排"}
-              </button>
-              {myTurn && picked.some((id) => placed.has(id)) && (
-                <button type="button" className="small" onClick={() => move("hand")}>
+              {myTurn && picked.length > 0 && picked.every((id) => placed.has(id) && !onTable.has(id)) && (
+                <button type="button" className="quiet" onClick={() => move("hand")}>
                   收回手里
                 </button>
               )}
+              <button type="button" className="quiet" onClick={() => setSort(sort === "color" ? "number" : "color")}>
+                {sort === "color" ? "按数字排" : "按颜色排"}
+              </button>
             </div>
             <div className="meld-hand">
               {hand.map((t) => (
@@ -207,53 +226,40 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
                   onPick={myTurn ? () => toggle(t.id) : undefined}
                 />
               ))}
-              {hand.length === 0 && <span className="muted">手里的牌都摆上去了。</span>}
+              {hand.length === 0 && <span className="muted">都摆上去了</span>}
             </div>
           </div>
           {myTurn && (
-            <div className="host-row">
-              <button
-                type="button"
-                className="primary"
-                disabled={blocker !== null}
-                onClick={() => send({ type: "meld", sets: draft, step: v.step })}
-              >
-                {blocker ?? `出牌（${played} 张）`}
-              </button>
-              <button type="button" onClick={() => send({ type: "draw", step: v.step })}>
-                {v.poolLeft > 0 ? "不出，摸一张" : "出不了，过"}
-              </button>
-              {(played > 0 || picked.length > 0) && (
-                <button type="button" onClick={reset}>
-                  重来
-                </button>
+            <div className="meld-actions">
+              {busy ? (
+                <>
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={blocker !== null}
+                    onClick={() => send({ type: "meld", sets: draft, step: v.step })}
+                  >
+                    {blocker ?? `出这 ${played} 张`}
+                  </button>
+                  <button type="button" onClick={reset}>
+                    重来
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="primary" onClick={() => send({ type: "draw", step: v.step })}>
+                    {v.poolLeft > 0 ? "摸一张" : "过"}
+                  </button>
+                  <button type="button" onClick={suggest}>
+                    找现成的组
+                  </button>
+                </>
               )}
-              <button type="button" onClick={suggest}>
-                帮我找现成的组
-              </button>
             </div>
           )}
         </div>
       )}
-      <ul className="flip-log">
-        {[...v.log]
-          .reverse()
-          .slice(0, 3)
-          .map((e, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a short rolling log
-            <li key={i} className={i === 0 ? "" : "muted small"}>
-              {line(e)}
-            </li>
-          ))}
-      </ul>
-      {v.phase === "gameOver" && (
-        <p className="answer">
-          {v.ended === "out"
-            ? `${v.winners.map(name).join("、")} 出完了手牌，获胜！`
-            : `牌堆空了，谁也出不了牌：${v.winners.map(name).join("、")} 手里点数最少，获胜。`}
-        </p>
-      )}
-      <HostControls isHost={room.me.isHost} waitNote={v.phase === "gameOver" ? "等待房主结束…" : undefined}>
+      <HostControls isHost={room.me.isHost} waitNote={v.phase === "gameOver" ? "等房主继续" : undefined}>
         {v.phase === "gameOver" && (
           <button
             type="button"
@@ -261,7 +267,7 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
             disabled={paused}
             onClick={() => send({ type: "next", step: v.step })}
           >
-            结束并回到大厅
+            回大厅
           </button>
         )}
       </HostControls>
