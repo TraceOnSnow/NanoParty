@@ -1,9 +1,9 @@
 {
   "name": "meld-states",
   "base": "http://127.0.0.1:3199",
-  "roomId": "room_bhj3QJgrqT30",
+  "roomId": "room_uGjPqyOG0pHD",
   "theme": null,
-  "at": "2026-12-15T02:03:14.968Z",
+  "at": "2026-12-15T03:31:37.002Z",
   "results": [
     {
       "id": "M01-第一手-轮到我",
@@ -18,6 +18,12 @@
       "evidence": "M02-第一手-等别人-1.png"
     },
     {
+      "id": "MI-01",
+      "text": "点「摸一张」：牌堆少一张、手里多一张，轮到下一位",
+      "ok": true,
+      "evidence": "MI-01-1.png"
+    },
+    {
       "id": "M03-中盘-轮到我",
       "text": "桌上四组以上，轮到已破冰的我",
       "ok": true,
@@ -28,6 +34,18 @@
       "text": "选了手里一张和桌上一张",
       "ok": true,
       "evidence": "M04-中盘-选了牌-1.png"
+    },
+    {
+      "id": "MI-02",
+      "text": "点「另起一组」：主按钮从「摸一张」变成「有组不成立」，出现「重来」",
+      "ok": true,
+      "evidence": "MI-02-1.png"
+    },
+    {
+      "id": "MI-03",
+      "text": "点「重来」：桌面和手牌回到原样，主按钮回到「摸一张」",
+      "ok": true,
+      "evidence": "MI-03-1.png"
     },
     {
       "id": "M05-中盘-等别人",

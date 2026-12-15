@@ -1,19 +1,37 @@
 {
   "name": "meld-late",
   "base": "http://127.0.0.1:3199",
-  "roomId": "room_pXUa_srpxnYg",
+  "roomId": "room_NzWShGnBO88N",
   "theme": "mono",
-  "at": "2026-12-14T20:43:32.362Z",
+  "at": "2026-12-15T03:31:22.758Z",
   "results": [
     {
+      "id": "ML-00",
+      "text": "开局桌面短：手牌区左右贴着外框内沿，底边就是卡片底边，下面不露空框",
+      "ok": true,
+      "evidence": null
+    },
+    {
       "id": "ML-01",
-      "text": "桌上 13 组、手里 18 张：轮到我时，手牌和出牌按钮不用往下翻就在屏内",
+      "text": "桌上 13 组、手里 14 张：轮到我时，手牌和出牌按钮不用往下翻就在屏内",
       "ok": true,
       "evidence": null
     },
     {
       "id": "ML-02",
       "text": "把桌面往下翻，手牌仍在屏内",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "ML-03",
+      "text": "桌面中间：手牌区停在屏幕底边，左右仍在外框里",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "ML-04",
+      "text": "滚到底：手牌区就是卡片底边，下面不露空框",
       "ok": true,
       "evidence": null
     }
