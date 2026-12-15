@@ -1,9 +1,9 @@
 {
   "name": "dish-states",
   "base": "http://127.0.0.1:3198",
-  "roomId": "room_2iw9wCke9UUx",
+  "roomId": "room_xEVSjUOk7Irh",
   "theme": null,
-  "at": "2026-12-15T02:54:03.196Z",
+  "at": "2026-12-15T03:33:54.031Z",
   "results": [
     {
       "id": "D01-轮到我递牌",
@@ -18,6 +18,12 @@
       "evidence": "D02-等别人递牌-1.png"
     },
     {
+      "id": "DI-01",
+      "text": "在屏幕上选牌、说是「榴莲」、给琪琪、递出：牌到了琪琪手上",
+      "ok": true,
+      "evidence": "DI-01-1.png"
+    },
+    {
       "id": "D03-收到牌",
       "text": "收到牌：判断或偷看",
       "ok": true,
@@ -28,6 +34,18 @@
       "text": "别人在判断",
       "ok": true,
       "evidence": "D04-别人在判断-1.png"
+    },
+    {
+      "id": "DI-02",
+      "text": "点「是真的」：牌翻开，判断的人是收到牌的人",
+      "ok": true,
+      "evidence": "DI-02-1.png"
+    },
+    {
+      "id": "DI-03",
+      "text": "翻开后写明谁判断、对错和牌去了谁面前：「琪琪 猜错 → 琪琪」",
+      "ok": true,
+      "evidence": "DI-03-1.png"
     },
     {
       "id": "D05-翻开之后",
