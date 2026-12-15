@@ -275,6 +275,9 @@ button:focus-visible {
   gap: 8px;
   flex-wrap: wrap;
 }
+.host-row:empty {
+  display: none;
+}
 
 .game {
   max-width: 640px;
@@ -5437,12 +5440,17 @@ button.meld-tile {
   gap: 10px;
 }
 @media (max-width: 760px) {
+  /* The dock is the bottom strip of the card: edge to edge inside its frame, nothing below it. */
+  .game:has(> .meld-dock):not(:has(> .error)) {
+    padding-bottom: 0;
+    overflow: clip;
+  }
   .meld-dock {
     position: sticky;
     bottom: calc(-1 * var(--main-pad, 0px));
     z-index: 4;
-    margin: 0 calc(-1 * var(--main-pad, 0px));
-    padding: 10px var(--main-pad, 0px) 12px;
+    margin: 0 -14px; /* the card's phone padding */
+    padding: 10px 14px 14px;
     background: var(--panel-2);
     border-top: 1px solid var(--line);
   }
