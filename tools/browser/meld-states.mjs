@@ -23,6 +23,16 @@ async function shot(id, text, who) {
   await sleep(700);
   await check(id, text, true, who);
 }
+/** Polls the game state until `pick` returns something, for up to three seconds. */
+async function waitFor(pick) {
+  for (let t = 0; t < 30; t++) {
+    const found = pick(await game());
+    if (found) return found;
+    await sleep(100);
+  }
+  return null;
+}
+const primaryLabel = async (page) => (await page.locator(".meld-actions button.primary").textContent()).trim();
 
 for (let i = 0; i < 800; i++) {
   const s = await game();
@@ -37,6 +47,19 @@ for (let i = 0; i < 800; i++) {
   if (i === 0) {
     await shot("M01-第一手-轮到我", "第一手，轮到我（还没破冰）", who);
     await shot("M02-第一手-等别人", "第一手，轮到别人", (who + 1) % 4);
+    // The first turn is played on the screen: tapping 摸一张 takes one tile and passes the turn.
+    await pages[who].click('.meld-actions button.primary:text-is("摸一张")');
+    const after = await waitFor((t) => (t && t.step > s.step ? t : null));
+    await check(
+      "MI-01",
+      "点「摸一张」：牌堆少一张、手里多一张，轮到下一位",
+      after !== null &&
+        after.pool.length === s.pool.length - 1 &&
+        after.hands[s.current].length === s.hands[s.current].length + 1 &&
+        after.current !== s.current,
+      who,
+    );
+    continue;
   }
   if (sets >= 4 && s.opened[s.current]) {
     await shot("M03-中盘-轮到我", "桌上四组以上，轮到已破冰的我", who);
@@ -45,11 +68,27 @@ for (let i = 0; i < 800; i++) {
       await pages[who].locator(".meld-hand button.meld-tile").first().click();
       await pages[who].locator(".meld-table button.meld-tile").first().click();
       await shot("M04-中盘-选了牌", "选了手里一张和桌上一张", who);
-      await pages[who]
-        .locator('button:has-text("重来")')
-        .first()
-        .click()
-        .catch(() => {});
+      // Moving them into a new set changes the turn's buttons; 重来 puts everything back.
+      const page = pages[who];
+      await page.click(".meld-drop.new");
+      await sleep(300);
+      const moved = await primaryLabel(page);
+      await check(
+        "MI-02",
+        `点「另起一组」：主按钮从「摸一张」变成「${moved}」，出现「重来」`,
+        moved !== "摸一张" && (await page.locator('.meld-actions button:text-is("重来")').count()) === 1,
+        who,
+      );
+      await page.click('.meld-actions button:text-is("重来")');
+      await sleep(300);
+      await check(
+        "MI-03",
+        "点「重来」：桌面和手牌回到原样，主按钮回到「摸一张」",
+        (await primaryLabel(page)) === "摸一张" &&
+          (await page.locator(".meld-table .meld-tile").count()) === s.table.flat().length &&
+          (await page.locator(".meld-hand .meld-tile").count()) === s.hands[s.current].length,
+        who,
+      );
     }
     await shot("M05-中盘-等别人", "桌上四组以上，轮到别人", (who + 1) % 4);
   }
