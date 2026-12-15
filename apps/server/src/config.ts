@@ -51,6 +51,7 @@ const envSchema = z.object({
   AI_MAX_CONCURRENCY: int(2),
   AI_ROOM_CALLS_PER_MINUTE: int(6),
   AI_DAILY_CALL_LIMIT: int(300),
+  AI_ROOM_DAILY_CALL_LIMIT: int(100),
 });
 
 export interface Config {
@@ -80,6 +81,7 @@ export interface Config {
     maxConcurrency: number;
     roomCallsPerMinute: number;
     dailyCallLimit: number;
+    roomDailyCallLimit: number;
   };
 }
 
@@ -119,6 +121,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       maxConcurrency: e.AI_MAX_CONCURRENCY,
       roomCallsPerMinute: e.AI_ROOM_CALLS_PER_MINUTE,
       dailyCallLimit: e.AI_DAILY_CALL_LIMIT,
+      roomDailyCallLimit: e.AI_ROOM_DAILY_CALL_LIMIT,
     },
   };
 }

@@ -48,6 +48,7 @@ function config(port: number): Config {
       maxConcurrency: 1,
       roomCallsPerMinute: 5,
       dailyCallLimit: 5,
+      roomDailyCallLimit: 5,
     },
   };
 }

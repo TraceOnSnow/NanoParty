@@ -5,10 +5,10 @@
  * game rules validate and apply; raw model text is never shown to players or logged.
  */
 import type { JudgeTask } from "@apr/shared";
-import { gte, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { aiCalls } from "../db/schema.ts";
 import { newId } from "../util/tokens.ts";
+import { type DailyLimits, overDailyBudget } from "./budget.ts";
 import type { AgentModel } from "./model.ts";
 
 export type AiOutcome<T> = { ok: true; output: T } | { ok: false; reason: "disabled" | "budget" | "error" };
@@ -98,7 +98,7 @@ export class GameAiService {
   constructor(
     private readonly model: AgentModel | null,
     private readonly db: Db,
-    private readonly limits: { timeoutMs: number; dailyCallLimit: number },
+    private readonly limits: { timeoutMs: number } & DailyLimits,
     private readonly label = "模型",
   ) {}
 
@@ -148,7 +148,7 @@ export class GameAiService {
     json = true,
   ): Promise<AiOutcome<unknown>> {
     if (!this.model) return { ok: false, reason: "disabled" };
-    if (await this.overDailyBudget()) return { ok: false, reason: "budget" };
+    if (await overDailyBudget(this.db, roomId, this.limits)) return { ok: false, reason: "budget" };
     const started = Date.now();
     const record = (status: "ok" | "error", tokens: [number, number], error?: string) =>
       this.db
@@ -187,15 +187,5 @@ export class GameAiService {
       await record("error", [0, 0], kind);
       return { ok: false, reason: "error" };
     }
-  }
-
-  private async overDailyBudget(): Promise<boolean> {
-    const since = new Date();
-    since.setUTCHours(0, 0, 0, 0);
-    const [row] = await this.db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(aiCalls)
-      .where(gte(aiCalls.createdAt, since));
-    return (row?.n ?? 0) >= this.limits.dailyCallLimit;
   }
 }

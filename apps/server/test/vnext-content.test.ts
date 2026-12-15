@@ -233,6 +233,7 @@ const config = (port: number, testMode: boolean): Config => ({
     maxConcurrency: 1,
     roomCallsPerMinute: 5,
     dailyCallLimit: 5,
+    roomDailyCallLimit: 5,
   },
 });
 
