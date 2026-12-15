@@ -18,7 +18,11 @@ await pages[0].waitForSelector(".room-bar button");
 await click(pages[0], '.room-bar button:has-text("房主")');
 await click(pages[0], '.sheet button:has-text("15 秒后自动")');
 await sleep(300);
-await check("AN-01", "房主菜单：选中「15 秒后自动」", await has(pages[0], '.sheet button.primary:has-text("15 秒后自动")'));
+await check(
+  "AN-01",
+  "房主菜单：选中「15 秒后自动」",
+  await has(pages[0], '.sheet button.primary:has-text("15 秒后自动")'),
+);
 await pages[0].keyboard.press("Escape");
 await sleep(300);
 
