@@ -174,7 +174,15 @@ export function ConvergeGame({ view, room, paused, act }: GameProps) {
               autoComplete="off"
               disabled={paused}
             />
-            <button type="submit" className="primary" disabled={paused || !typed || clash || unchanged}>
+            {/* Pressing the button must not take focus from the field first: on a phone the tab
+                switcher comes back once the field loses focus, the dock moves up under the finger
+                and the tap does not count. A successful write still lets the keyboard go (submit). */}
+            <button
+              type="submit"
+              className="primary"
+              disabled={paused || !typed || clash || unchanged}
+              onMouseDown={(e) => e.preventDefault()}
+            >
               {v.myWord == null ? "写好了" : "改"}
             </button>
           </form>

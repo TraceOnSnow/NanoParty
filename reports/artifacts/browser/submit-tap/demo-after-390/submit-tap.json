@@ -1,0 +1,29 @@
+{
+  "demo": "http://127.0.0.1:4480/",
+  "width": 390,
+  "results": [
+    {
+      "where": "静态试玩 线下开一桌（房间号）",
+      "value": "8270",
+      "focused": true,
+      "tabsHidden": true,
+      "yFocused": 716,
+      "yBlurred": null,
+      "first": true,
+      "second": null,
+      "verdict": "ok"
+    },
+    {
+      "where": "静态试玩 演示房间 聊天「发送」",
+      "value": "演示房间里说一句",
+      "focused": true,
+      "tabsHidden": true,
+      "yFocused": 747,
+      "yBlurred": null,
+      "first": true,
+      "second": null,
+      "verdict": "ok"
+    }
+  ],
+  "problems": []
+}
