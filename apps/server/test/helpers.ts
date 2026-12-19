@@ -2,7 +2,7 @@ import { bundledContent } from "@apr/games";
 import type { Ack, ChatMessageView, Command, RoomView } from "@apr/shared";
 import { MSG } from "@apr/shared";
 import { eq } from "drizzle-orm";
-import { AgentService } from "../src/agent/AgentService.ts";
+import { type AgentLimits, AgentService } from "../src/agent/AgentService.ts";
 import { GameAiService } from "../src/agent/GameAi.ts";
 import type { AgentModel } from "../src/agent/model.ts";
 import { ContentService } from "../src/content/ContentService.ts";
@@ -22,7 +22,7 @@ export interface World {
 /** `judge` = the model behind the Game AI (referee); defaults to none. */
 export async function makeWorld(
   model: AgentModel | null = null,
-  limits = LIMITS,
+  limits: AgentLimits = LIMITS,
   judge: AgentModel | null = null,
 ): Promise<World> {
   const handle = await openDb({});

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import type { AgentLimits } from "../src/agent/AgentService.ts";
 import type { AgentModel, AgentRunInput } from "../src/agent/model.ts";
 import { LIMITS, loadRuntime, makeWorld, seedRoom, sleep, TestClient, type World, waitFor } from "./helpers.ts";
 
@@ -17,7 +18,7 @@ class FakeModel implements AgentModel {
   }
 }
 
-async function setup(model: AgentModel | null, limits = LIMITS) {
+async function setup(model: AgentModel | null, limits: AgentLimits = LIMITS) {
   world = await makeWorld(model, limits);
   const { roomId, seats } = await seedRoom(world, 2);
   const runtime = await loadRuntime(world, roomId);
@@ -143,5 +144,43 @@ describe("shared host agent", () => {
     await capped.runtime.handleChat(capped.b.playerId, "@AI 二");
     await waitFor(() => capped.host.view.ai.note === "今日 AI 额度已用完");
     expect(budget.calls).toHaveLength(1);
+  });
+
+  it("gives each room its own daily share, so one room cannot use up the AI for the others", async () => {
+    const model = new FakeModel(async () => "好的");
+    world = await makeWorld(model, { ...LIMITS, dailyCallLimit: 1000, roomDailyCallLimit: 1 });
+    const busy = await seedRoom(world, 2);
+    const quiet = await seedRoom(world, 2);
+    const busyRuntime = await loadRuntime(world, busy.roomId);
+    const quietRuntime = await loadRuntime(world, quiet.roomId);
+    const [busyHost, busyGuest] = busy.seats.map((s) => new TestClient(busyRuntime, s.playerId)) as [
+      TestClient,
+      TestClient,
+    ];
+    const [quietHost, quietGuest] = quiet.seats.map((s) => new TestClient(quietRuntime, s.playerId)) as [
+      TestClient,
+      TestClient,
+    ];
+
+    await busyRuntime.handleChat(busyGuest.playerId, "@AI 一");
+    await waitFor(() => texts(busyHost, "agent").length === 1);
+    await busyRuntime.handleChat(busyGuest.playerId, "@AI 二");
+    await waitFor(() => busyHost.view.ai.note === "今日 AI 额度已用完");
+    expect(model.calls).toHaveLength(1);
+
+    await quietRuntime.handleChat(quietGuest.playerId, "@AI 你好");
+    await waitFor(() => texts(quietHost, "agent").length === 1);
+    expect(model.calls).toHaveLength(2);
+  });
+
+  it("counts the referee and recap against the same room share", async () => {
+    const judge = new FakeModel(async () => "回顾");
+    world = await makeWorld(null, { ...LIMITS, dailyCallLimit: 1000, roomDailyCallLimit: 2 }, judge);
+    const { gameAi } = world.deps;
+    expect(await gameAi.write("room-a", "s1", "系统", "一")).toMatchObject({ ok: true });
+    expect(await gameAi.write("room-a", "s1", "系统", "二")).toMatchObject({ ok: true });
+    expect(await gameAi.write("room-a", "s1", "系统", "三")).toEqual({ ok: false, reason: "budget" });
+    expect(await gameAi.write("room-b", "s2", "系统", "一")).toMatchObject({ ok: true });
+    expect(judge.calls).toHaveLength(3);
   });
 });

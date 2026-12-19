@@ -21,6 +21,7 @@
 | `AI_EFFORT` | `low` | 思考力度（仅 Anthropic） |
 | `AI_ROOM_CALLS_PER_MINUTE` | `6` | 每房间主持调用限速 |
 | `AI_DAILY_CALL_LIMIT` | `300` | 全实例每日调用上限；用完后停止调用，游戏照常 |
+| `AI_ROOM_DAILY_CALL_LIMIT` | `100` | 单个房间每日调用上限（主持、裁判、改编、总结合计），一个房间用不完全站额度 |
 | `AI_MAX_CONCURRENCY` / `AI_TIMEOUT_MS` | `2` / `45000` | 并发与超时 |
 | `AI_REFUSAL_FALLBACK` | `true` | 模型拒答时由 API 自动切换备用模型（仅 Anthropic） |
 

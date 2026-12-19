@@ -9,13 +9,13 @@
  * - Any failure degrades to a system notice; the game never waits for the agent.
  */
 import { type AgentInteractionSpec, type AiStatus, agentInteractionSpec, type GameMeta } from "@apr/shared";
-import { gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/client.ts";
 import { aiCalls } from "../db/schema.ts";
 import { describeError } from "../util/errors.ts";
 import { RateLimiter } from "../util/rateLimit.ts";
 import { newId } from "../util/tokens.ts";
+import { overDailyBudget } from "./budget.ts";
 import { type AgentModel, type AgentTool, defineTool } from "./model.ts";
 import { buildPrompt, systemPrompt } from "./prompt.ts";
 
@@ -82,6 +82,8 @@ export interface AgentLimits {
   maxConcurrency: number;
   roomCallsPerMinute: number;
   dailyCallLimit: number;
+  /** Calls per UTC day for one room; unset means only the instance limit applies. */
+  roomDailyCallLimit?: number;
 }
 
 interface RoomAgentState {
@@ -232,7 +234,7 @@ export class AgentService {
           this.notice(room, st, "AI 请求太频繁了，请稍后再 @AI。");
           continue;
         }
-        if (await this.overDailyBudget()) {
+        if (await overDailyBudget(this.db, room.roomId, this.limits)) {
           room.setAiStatus({ enabled: true, state: "unavailable", note: "今日 AI 额度已用完" });
           this.notice(room, st, "今日 AI 额度已用完，游戏功能不受影响。");
           continue;
@@ -375,16 +377,6 @@ export class AgentService {
         },
       }),
     ];
-  }
-
-  private async overDailyBudget(): Promise<boolean> {
-    const since = new Date();
-    since.setUTCHours(0, 0, 0, 0);
-    const [row] = await this.db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(aiCalls)
-      .where(gte(aiCalls.createdAt, since));
-    return (row?.n ?? 0) >= this.limits.dailyCallLimit;
   }
 
   private async record(roomId: string, status: "ok" | "error", inputTokens: number, outputTokens: number) {
