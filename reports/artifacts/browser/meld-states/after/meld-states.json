@@ -1,0 +1,82 @@
+{
+  "name": "meld-states",
+  "base": "http://127.0.0.1:4392",
+  "roomId": "room_OnspfVtFy2VR",
+  "theme": "mono",
+  "at": "2026-12-15T07:13:08.621Z",
+  "results": [
+    {
+      "id": "M01-第一手-轮到我",
+      "text": "第一手，轮到我（还没破冰）",
+      "ok": true,
+      "evidence": "M01-第一手-轮到我-1.png"
+    },
+    {
+      "id": "M02-第一手-等别人",
+      "text": "第一手，轮到别人",
+      "ok": true,
+      "evidence": "M02-第一手-等别人-1.png"
+    },
+    {
+      "id": "MI-01",
+      "text": "点「摸一张」：牌堆少一张、手里多一张，轮到下一位",
+      "ok": true,
+      "evidence": "MI-01-1.png"
+    },
+    {
+      "id": "M03-中盘-轮到我",
+      "text": "桌上四组以上，轮到已破冰的我",
+      "ok": true,
+      "evidence": "M03-中盘-轮到我-1.png"
+    },
+    {
+      "id": "M04-中盘-选了牌",
+      "text": "选了手里一张和桌上一张",
+      "ok": true,
+      "evidence": "M04-中盘-选了牌-1.png"
+    },
+    {
+      "id": "MI-04",
+      "text": "选了牌：主按钮是「另起一组」，「摸一张」退成次要按钮",
+      "ok": true,
+      "evidence": "MI-04-1.png"
+    },
+    {
+      "id": "MI-02",
+      "text": "点「另起一组」：主按钮从「摸一张」变成「有组不成立」，出现「重来」",
+      "ok": true,
+      "evidence": "MI-02-1.png"
+    },
+    {
+      "id": "MI-03",
+      "text": "点「重来」：桌面和手牌回到原样，主按钮回到「摸一张」",
+      "ok": true,
+      "evidence": "MI-03-1.png"
+    },
+    {
+      "id": "M05-中盘-等别人",
+      "text": "桌上四组以上，轮到别人",
+      "ok": true,
+      "evidence": "M05-中盘-等别人-1.png"
+    },
+    {
+      "id": "M06-后半局-轮到我",
+      "text": "桌上十组以上，轮到我",
+      "ok": true,
+      "evidence": "M06-后半局-轮到我-1.png"
+    },
+    {
+      "id": "M07-结束-房主",
+      "text": "整局结束，房主视角",
+      "ok": true,
+      "evidence": "M07-结束-房主-1.png"
+    },
+    {
+      "id": "M08-结束-玩家",
+      "text": "整局结束，玩家视角",
+      "ok": true,
+      "evidence": "M08-结束-玩家-1.png"
+    }
+  ],
+  "problems": []
+}
