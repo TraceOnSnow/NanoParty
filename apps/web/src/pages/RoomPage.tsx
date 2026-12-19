@@ -222,7 +222,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
               )}
               {segment.rawScores.length > 0 && (
                 <p className="muted small raw-scores">
-                  本场得分　
+                  本场得分{"　"}
                   {segment.rawScores
                     .map((s) => `${view.members.find((m) => m.id === s.playerId)?.nickname ?? "?"} ${s.points}`)
                     .join("　")}
