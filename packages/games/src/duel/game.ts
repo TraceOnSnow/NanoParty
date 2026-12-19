@@ -326,6 +326,7 @@ export const duelGame = defineGame<DuelState, Action, DuelView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "roundOver",
+  resultsAction: (state) => (state.phase === "roundOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "play" ? state.deadlineAt : null),
   onTimeout(state, ctx) {
     if (state.phase !== "play") return { ok: true, state };

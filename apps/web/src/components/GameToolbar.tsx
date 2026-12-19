@@ -1,5 +1,6 @@
 import type { Ack, Command, PlayFeedbackKind, SegmentView } from "@apr/shared";
 import { useEffect, useState } from "react";
+import { useCountdown } from "../games/shared.ts";
 
 const FEEDBACK: { kind: PlayFeedbackKind; label: string }[] = [
   { kind: "unclear", label: "题意不清" },
@@ -9,6 +10,20 @@ const FEEDBACK: { kind: PlayFeedbackKind; label: string }[] = [
   { kind: "ai-judgement", label: "AI 判定有误" },
   { kind: "ui-flow", label: "界面 / 流程异常" },
 ];
+
+/** A round's results are about to give way to the next round (the room's auto next round). */
+export function AutoNextBar({ segment, command }: { segment: SegmentView; command(c: Command): Promise<Ack> }) {
+  const seconds = useCountdown(segment.autoNextAt);
+  if (seconds === null) return null;
+  return (
+    <div className="banner auto-next" role="status">
+      <span>{seconds} 秒后继续</span>
+      <button type="button" onClick={() => command({ type: "holdAutoNext", segmentId: segment.id })}>
+        等一下
+      </button>
+    </div>
+  );
+}
 
 /** Platform controls shown under every game: vote to skip, the host's "stop waiting", optional feedback. */
 export function GameToolbar({ segment, command }: { segment: SegmentView; command(c: Command): Promise<Ack> }) {

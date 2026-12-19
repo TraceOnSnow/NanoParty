@@ -463,6 +463,7 @@ export const flipoutGame = defineGame<FlipoutState, Action, FlipoutView, Config>
   },
 
   atSafePoint: (state) => roundEnded(state),
+  resultsAction: (state) => (roundEnded(state) ? { type: "next", step: state.step } : null),
   deadline: (state) => (roundEnded(state) || state.phase === "finished" ? null : state.deadlineAt),
   // An absent player stays (or flips, when holding the 0), keeps a drawn card, and wastes an action.
   onTimeout(state, ctx) {

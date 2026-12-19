@@ -12,13 +12,14 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /**
  * `theme`: interface theme id stored on every player's device (default: the built-in look).
  * `shots`: "all" keeps a screenshot for every check, "failed" only for checks that fail.
+ * `roomName`: the room's name (default: the server's test name).
  */
-export async function openRoom({ players = 4, names, outDir, theme, shots = "all" }) {
+export async function openRoom({ players = 4, names, outDir, theme, shots = "all", roomName }) {
   mkdirSync(outDir, { recursive: true });
   const res = await fetch(`${BASE}/api/test/rooms`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ players, names }),
+    body: JSON.stringify({ players, names, roomName }),
   });
   if (!res.ok) throw new Error(`cannot create a test room (is the server running with TEST_MODE=true?) ${res.status}`);
   const { roomId, seats } = await res.json();

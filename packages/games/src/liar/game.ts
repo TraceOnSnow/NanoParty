@@ -270,6 +270,7 @@ export const liarGame = defineGame<LiarState, Action, LiarView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "bid" ? state.deadlineAt : null),
   // An absent player opens the bid in front of them, or makes the lowest opening bid.
   onTimeout(state, ctx) {

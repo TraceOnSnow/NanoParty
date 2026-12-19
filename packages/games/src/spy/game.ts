@@ -297,6 +297,7 @@ export const spyGame = defineGame<SpyState, Action, SpyView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "roundOver",
+  resultsAction: (state) => (state.phase === "roundOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "talk" || state.phase === "vote" ? state.deadlineAt : null),
   // Time is up: drop any open accusation and move to the final vote.
   waiting: (state) => state.phase === "vote" || state.phase === "final",

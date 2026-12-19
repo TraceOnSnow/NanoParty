@@ -1,10 +1,10 @@
-import type { Ack } from "@apr/shared";
+import type { Ack, PartyPrefs } from "@apr/shared";
 import { useEffect, useRef, useState } from "react";
 import { clearSession, loadSession } from "../api.ts";
 import { onChatDraft } from "../chatBus.ts";
 import { CanvasPanel } from "../components/CanvasPanel.tsx";
 import { ChatPanel } from "../components/ChatPanel.tsx";
-import { GameToolbar } from "../components/GameToolbar.tsx";
+import { AutoNextBar, GameToolbar } from "../components/GameToolbar.tsx";
 import { Lobby } from "../components/Lobby.tsx";
 import { Scoreboard } from "../components/Scoreboard.tsx";
 import { AdjustmentCard, SettlementPanel } from "../components/Settlement.tsx";
@@ -13,8 +13,15 @@ import { TestBar } from "../components/TestBar.tsx";
 import { ThemeAdapt } from "../components/ThemeAdapt.tsx";
 import { PickPanel, pickOf } from "../games/PickPanel.tsx";
 import { customTopicFields, gameComponents } from "../games/registry.tsx";
+import { AutoNextContext } from "../games/ui.tsx";
 import { navigate } from "../router.ts";
 import { useRoom } from "../useRoom.ts";
+
+const AUTO_NEXT: { value: PartyPrefs["autoNext"]; label: string }[] = [
+  { value: 0, label: "我来点下一轮" },
+  { value: 8, label: "8 秒后自动" },
+  { value: 15, label: "15 秒后自动" },
+];
 
 export function RoomPage({ roomId }: { roomId: string }) {
   const [token] = useState(() => loadSession(roomId));
@@ -70,7 +77,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
   return (
     <div className={`room tab-${tab}`}>
       <TestBar roomId={roomId} me={view.me.playerId} />
-      <header className="room-bar">
+      <header className={`room-bar${gameMeta ? " in-game" : ""}`}>
         <strong>{view.room.name}</strong>
         {gameMeta && (
           <button type="button" className="tag room-game" onClick={() => setSheet("rules")}>
@@ -104,6 +111,20 @@ export function RoomPage({ roomId }: { roomId: string }) {
       )}
       {segment && view.me.isHost && (
         <Sheet title="房主" open={sheet === "host"} onClose={() => setSheet(null)}>
+          <h3>一轮打完</h3>
+          <div className="segmented">
+            {AUTO_NEXT.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                className={view.prefs.autoNext === o.value ? "primary" : ""}
+                aria-pressed={view.prefs.autoNext === o.value}
+                onClick={() => run(conn.command({ type: "setPrefs", prefs: { autoNext: o.value } }))}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
           <div className="sheet-action">
             <button
               type="button"
@@ -154,6 +175,7 @@ export function RoomPage({ roomId }: { roomId: string }) {
             )}
           </div>
         )}
+        {segment && <AutoNextBar segment={segment} command={(c) => run(conn.command(c))} />}
         <CanvasPanel view={view} command={(c) => run(conn.command(c))} />
         {/* Proposals made mid-game are party-level: the lobby lists them, so show them here while it is hidden. */}
         {(segment || view.settlement) &&
@@ -189,12 +211,14 @@ export function RoomPage({ roomId }: { roomId: string }) {
                 />
               )}
               {pickOf(segment.view) ? null : (
-                <Game
-                  view={segment.view}
-                  room={view}
-                  paused={segment.status === "paused"}
-                  act={(action) => conn.command({ type: "gameAction", segmentId: segment.id, action })}
-                />
+                <AutoNextContext.Provider value={segment.autoNextAt !== null}>
+                  <Game
+                    view={segment.view}
+                    room={view}
+                    paused={segment.status === "paused"}
+                    act={(action) => conn.command({ type: "gameAction", segmentId: segment.id, action })}
+                  />
+                </AutoNextContext.Provider>
               )}
               {segment.rawScores.length > 0 && (
                 <p className="muted small raw-scores">

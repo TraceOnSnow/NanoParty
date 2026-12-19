@@ -1,0 +1,28 @@
+{
+  "name": "roombar-mono",
+  "base": "http://127.0.0.1:3198",
+  "roomId": "room__-FNAvwtQA0x",
+  "theme": "mono",
+  "at": "2026-12-14T20:44:06.389Z",
+  "results": [
+    {
+      "id": "RB-01",
+      "text": "［mono］大厅：房间名完整显示（被截：周五晚上大学室友毕业十周）",
+      "ok": false,
+      "evidence": "RB-01-1.png"
+    },
+    {
+      "id": "RB-02",
+      "text": "［mono］游戏中（房主）：顶栏没有被截断的东西（被截：周五晚上大学室友毕业十周）",
+      "ok": false,
+      "evidence": "RB-02-1.png"
+    },
+    {
+      "id": "RB-02",
+      "text": "［mono］游戏中（玩家）：顶栏没有被截断的东西（被截：周五晚上大学室友毕业十周）",
+      "ok": false,
+      "evidence": "RB-02-2.png"
+    }
+  ],
+  "problems": []
+}

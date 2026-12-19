@@ -232,6 +232,7 @@ export const wordGridGame = defineGame<WordGridState, Action, WordGridView, Conf
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  resultsAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "clue" || state.phase === "guess" ? state.deadlineAt : null),
   // Running out of time simply hands the turn over.
   onTimeout: (state, ctx) =>

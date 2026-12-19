@@ -1,0 +1,22 @@
+{
+  "name": "meld-late",
+  "base": "http://127.0.0.1:3199",
+  "roomId": "room_pXUa_srpxnYg",
+  "theme": "mono",
+  "at": "2026-12-14T20:43:32.362Z",
+  "results": [
+    {
+      "id": "ML-01",
+      "text": "桌上 13 组、手里 18 张：轮到我时，手牌和出牌按钮不用往下翻就在屏内",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "ML-02",
+      "text": "把桌面往下翻，手牌仍在屏内",
+      "ok": true,
+      "evidence": null
+    }
+  ],
+  "problems": []
+}

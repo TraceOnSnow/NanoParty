@@ -182,59 +182,59 @@ export function MeldGame({ view, room, paused, act }: GameProps) {
             : `等 ${name(v.current)} 出牌…`}
         </p>
       )}
-      {myTurn && (
-        <div className="host-row">
-          <button
-            type="button"
-            className="primary"
-            disabled={blocker !== null}
-            onClick={() => send({ type: "meld", sets: draft, step: v.step })}
-          >
-            {blocker ?? `出牌（${played} 张）`}
-          </button>
-          <button type="button" onClick={() => send({ type: "draw", step: v.step })}>
-            {v.poolLeft > 0 ? "不出，摸一张" : "出不了，过"}
-          </button>
-          {(played > 0 || picked.length > 0) && (
-            <button type="button" onClick={reset}>
-              重来
-            </button>
-          )}
-          <button type="button" onClick={suggest}>
-            帮我找现成的组
-          </button>
-        </div>
-      )}
-
       {v.myHand && live && (
-        <div className="meld-rack">
-          <div className="host-row">
-            <span className="muted small">
-              你的牌（{hand.length} 张）{!opened && myTurn && ownValue > 0 ? ` · 已摆 ${ownValue} 点` : ""}
-            </span>
-            <button type="button" className="small" onClick={() => setSort(sort === "color" ? "number" : "color")}>
-              {sort === "color" ? "按数字排" : "按颜色排"}
-            </button>
-            {myTurn && picked.some((id) => placed.has(id)) && (
-              <button type="button" className="small" onClick={() => move("hand")}>
-                收回手里
+        <div className="meld-dock">
+          <div className="meld-rack">
+            <div className="host-row">
+              <span className="muted small">
+                你的牌（{hand.length} 张）{!opened && myTurn && ownValue > 0 ? ` · 已摆 ${ownValue} 点` : ""}
+              </span>
+              <button type="button" className="small" onClick={() => setSort(sort === "color" ? "number" : "color")}>
+                {sort === "color" ? "按数字排" : "按颜色排"}
               </button>
-            )}
+              {myTurn && picked.some((id) => placed.has(id)) && (
+                <button type="button" className="small" onClick={() => move("hand")}>
+                  收回手里
+                </button>
+              )}
+            </div>
+            <div className="meld-hand">
+              {hand.map((t) => (
+                <Tile
+                  key={t.id}
+                  tile={t}
+                  mark={picked.includes(t.id) ? "picked" : undefined}
+                  onPick={myTurn ? () => toggle(t.id) : undefined}
+                />
+              ))}
+              {hand.length === 0 && <span className="muted">手里的牌都摆上去了。</span>}
+            </div>
           </div>
-          <div className="meld-hand">
-            {hand.map((t) => (
-              <Tile
-                key={t.id}
-                tile={t}
-                mark={picked.includes(t.id) ? "picked" : undefined}
-                onPick={myTurn ? () => toggle(t.id) : undefined}
-              />
-            ))}
-            {hand.length === 0 && <span className="muted">手里的牌都摆上去了。</span>}
-          </div>
+          {myTurn && (
+            <div className="host-row">
+              <button
+                type="button"
+                className="primary"
+                disabled={blocker !== null}
+                onClick={() => send({ type: "meld", sets: draft, step: v.step })}
+              >
+                {blocker ?? `出牌（${played} 张）`}
+              </button>
+              <button type="button" onClick={() => send({ type: "draw", step: v.step })}>
+                {v.poolLeft > 0 ? "不出，摸一张" : "出不了，过"}
+              </button>
+              {(played > 0 || picked.length > 0) && (
+                <button type="button" onClick={reset}>
+                  重来
+                </button>
+              )}
+              <button type="button" onClick={suggest}>
+                帮我找现成的组
+              </button>
+            </div>
+          )}
         </div>
       )}
-
       <ul className="flip-log">
         {[...v.log]
           .reverse()

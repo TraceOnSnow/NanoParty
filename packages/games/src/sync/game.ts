@@ -211,6 +211,10 @@ export const syncGame = defineGame<SyncState, Action, SyncView, Config>({
   },
 
   atSafePoint: (state) => state.phase !== "play",
+  resultsAction: (state) =>
+    state.phase === "levelOver" || state.phase === "won" || state.phase === "lost"
+      ? { type: "next", step: state.step }
+      : null,
 
   view(state, viewer) {
     const open = state.phase === "lost" || state.phase === "won" || state.phase === "finished";

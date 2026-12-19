@@ -344,6 +344,7 @@ export const meldGame = defineGame<MeldState, Action, MeldView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  resultsAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "play" ? state.deadlineAt : null),
   // Out of time: whatever was being arranged is dropped and the player draws.
   onTimeout(state, ctx) {

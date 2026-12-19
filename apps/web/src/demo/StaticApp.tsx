@@ -214,7 +214,7 @@ function TableView({ table, onExit }: { table: Table; onExit(): void }) {
 
   return (
     <div className={`room static-room tab-${tab}`}>
-      <header className="room-bar">
+      <header className={`room-bar${meta ? " in-game" : ""}`}>
         <strong>{view.room.name}</strong>
         {meta && <span className="tag">{meta.name}</span>}
         <span className="tag static-tag">演示 · 脚本玩家</span>

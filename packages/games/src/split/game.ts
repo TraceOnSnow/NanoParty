@@ -268,6 +268,7 @@ export const splitGame = defineGame<SplitState, Action, SplitView, Config>({
     return r.ok ? { ok: true, state, message: r.message } : r;
   },
   atSafePoint: (state) => state.phase === "pick" || state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "advance", step: state.step } : null),
   deadline: (state) => (["pick", "write", "vote"].includes(state.phase) ? state.deadlineAt : null),
   onTimeout(state, ctx) {
     if (state.phase === "pick") {

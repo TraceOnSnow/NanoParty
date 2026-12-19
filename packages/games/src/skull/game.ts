@@ -283,6 +283,7 @@ export const skullGame = defineGame<SkullState, Action, SkullView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "roundOver",
+  resultsAction: (state) => (state.phase === "roundOver" ? { type: "next", step: state.step } : null),
   deadline: (state) =>
     state.phase === "roundOver" || state.phase === "finished" || state.phase === "setup" ? null : state.deadlineAt,
   waiting: (state) => ["setup", "turns", "bidding", "flipping"].includes(state.phase),

@@ -1,6 +1,6 @@
 /** Small building blocks shared by game panels. */
 
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useState } from "react";
 import { playerHue } from "../components/Avatar.tsx";
 import type { GameProps } from "./registry.tsx";
 import { useCountdown } from "./shared.ts";
@@ -78,6 +78,15 @@ export function TextForm(props: {
 }
 
 /** Host-only controls, or a waiting note for everyone else when `waitNote` is set. */
+/** True while the room's auto next round counts down on the results screen on show. */
+export const AutoNextContext = createContext(false);
+
+/** What players see while the next step is the host's; nothing while the room moves on by itself. */
+export function WaitNote({ text }: { text?: string }) {
+  const counting = useContext(AutoNextContext);
+  return text && !counting ? <p className="muted">{text}</p> : null;
+}
+
 export function HostControls({
   isHost,
   waitNote,
@@ -88,7 +97,7 @@ export function HostControls({
   children: ReactNode;
 }) {
   if (isHost) return <div className="host-row">{children}</div>;
-  return waitNote ? <p className="muted">{waitNote}</p> : null;
+  return <WaitNote text={waitNote} />;
 }
 
 export const lastRound = (round: number, total: number) => total > 0 && round >= total;

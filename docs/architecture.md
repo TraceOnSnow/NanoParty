@@ -44,6 +44,7 @@
 - `publicSummary(state)`：给 AI 主持的、不含秘密的文字描述。
 - `deadline / onTimeout / onResume`：计时由运行时调度，模块只声明截止时间和超时后的状态变化。
 - `waiting`（可选）：游戏正在等玩家、且 `onTimeout` 知道怎么替缺席的人处理时为真。没有计时在走（时限设为 0 或该阶段本来不计时）时，房主可以「不等了」（`stopWaiting`），运行时按超时处理一次。
+- `resultsAction`（可选）：结果页上房主那一步（「下一轮」「继续」「结束」）。派对偏好 `autoNext` 为 8 或 15 秒时，运行时在一轮的结果页倒计时后替房主执行它（不结束游戏的那一步才自动；画布、待批调分、裁判进行中时不计时；任何人可「等一下」取消本页的自动）；房主在终局结果页用顶栏「结束并结算」时也先执行它（只取结束游戏的那一步）。
 - `ctx` 注入一切外部因素：`now`、`random`、当前成员、`drawContent()`。
 
 平台不提供通用规则 DSL；每款游戏自己写状态机，复用的是房间、身份、计时、内容、成绩这些平台能力。
@@ -56,7 +57,7 @@
 - **先写库后生效**：一次命令 = 一个事务（段状态 + 计分流水 + 内容使用记录）。事务成功后才更新内存并广播；失败则内存不变，客户端收到错误。
 - **幂等**：命令带 `cmdId`，同一 id 的重发返回第一次的结果；游戏动作带 `segmentId` + 回合号，过期动作被拒绝；计分奖励靠唯一键去重。
 - **同步模型**：每次变更后给每个连接发送**完整的个人视图快照** `RoomView`。状态很小（≤8 人），换来的是刷新、重连、重启恢复都走同一条路径，没有增量补丁的一致性问题。
-- **权限**：服务端判定房主；游戏内的房主专属动作由模块根据 `actor.isHost` 判定。
+- **权限**：服务端判定房主；游戏内的房主专属动作由模块根据 `actor.isHost` 判定。房主所有连接断开满 3 分钟（`RuntimeDeps.hostAwayMs`）后，房主转给按加入顺序排在他后面的第一位在线玩家，聊天区出系统消息；原房主回来不会自动收回，新房主可以再转回去。离线计时只在内存里，服务重启后从加载时重新算。这一条改了 PRD v1.1 附表「房主离线：不自动转权」的建议默认（2026-12-15，待本人确认）。
 
 ### 身份、重连与重启恢复
 
@@ -101,7 +102,7 @@
 
 需求见 `NanoParty_VNext_PRD_v1.1.md`，验收见 `../reports/vnext-acceptance.md`。
 
-**派对与计分。** `party_sessions.scoring` 区分 `raw-v1`（VNext 之前建的派对，原始分直接累加）和 `rank-v1`。`rank-v1` 下游戏结束（或房主「结束并结算」）后 segment 进入 `settling`：`rooms/party.ts` 用 `packages/shared/src/scoring.ts` 的名次表算出预计奖励，房主确认后在一个事务里写 `party_points`（`seg:<id>:rank:<player>`）并把快照存进 `segments.settlement`。调分方案存在 `adjustments`（pending / approved / cancelled / replaced / expired），批准时写 `adj:<id>:<player>`；对已结算游戏的调整记为 `correction`。结束派对把当前会话标为 ended 并开一条新的 `rank-v1` 会话；回顾（`rooms/recap.ts`）只读流水、结算快照和事件日志，AI 总结是会话上单独的一段文本，后台生成、可重试。
+**派对与计分。** `party_sessions.scoring` 区分 `raw-v1`（VNext 之前建的派对，原始分直接累加）和 `rank-v1`。`rank-v1` 下游戏结束（或房主「结束并结算」）后 segment 进入 `settling`。若房主在终局结果页用顶栏「结束并结算」，运行时先替房主执行游戏的 `closingAction`（终局那一步，有的游戏在这一步才给赢家记分），再按正常结束结算。之后`rooms/party.ts` 用 `packages/shared/src/scoring.ts` 的名次表算出预计奖励，房主确认后在一个事务里写 `party_points`（`seg:<id>:rank:<player>`）并把快照存进 `segments.settlement`。调分方案存在 `adjustments`（pending / approved / cancelled / replaced / expired），批准时写 `adj:<id>:<player>`；对已结算游戏的调整记为 `correction`。结束派对把当前会话标为 ended 并开一条新的 `rank-v1` 会话；回顾（`rooms/recap.ts`）只读流水、结算快照和事件日志，AI 总结是会话上单独的一段文本，后台生成、可重试。
 
 **候选历史。** `candidate_history` 按（派对, 内容）记录出现过的候选及其状态（shown / used / skipped）、来源和「谁看过」。运行时在 `ctx.peekContent(count, viewers)` 和 `ctx.consumeContent` 时记录，并通过 `ctx.history` 交给游戏；`pick.ts` 据此提供「历史候选」。AI 写的题只有在选题中且请求来自题主（或房主、或大家一起走的流程）时才替换当前候选，否则进历史。
 
@@ -113,4 +114,4 @@
 
 ## 已知的未实现项
 
-主要包括：真实模型联调（Canvas 编排目前只用脚本化模型验证过）、题库导入与主题选择、偏好记录、题目生成后台任务、成绩修正/已结算题作废流程、房主离线时的控制权恢复、真实模型联调、管理端。
+主要包括：真实模型联调（Canvas 编排目前只用脚本化模型验证过）、题库导入与主题选择、偏好记录、题目生成后台任务、成绩修正/已结算题作废流程、真实模型联调、管理端。

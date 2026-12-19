@@ -198,6 +198,7 @@ export const tabooGame = defineGame<TabooState, Action, TabooView, Config>({
 
   currentContentId: (state) => (state.phase === "turnOver" ? null : (state.card?.contentId ?? null)),
   atSafePoint: (state) => state.phase === "turnOver",
+  resultsAction: (state) => (state.phase === "turnOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "describe" ? state.deadlineAt : null),
   onTimeout: (state) => (state.phase === "describe" ? endTurn(state, "timeout") : { ok: true, state }),
   onResume(state, ctx) {

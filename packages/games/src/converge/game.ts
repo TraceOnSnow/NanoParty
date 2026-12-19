@@ -185,6 +185,7 @@ export const convergeGame = defineGame<ConvergeState, Action, ConvergeView, Conf
   },
 
   atSafePoint: (state) => state.phase === "result",
+  resultsAction: (state) => (state.phase === "result" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "write" ? state.deadlineAt : null),
   // Out of time: whoever has not written shows a blank, which cannot match.
   onTimeout(state, ctx) {

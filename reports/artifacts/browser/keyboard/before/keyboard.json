@@ -1,0 +1,28 @@
+{
+  "name": "keyboard",
+  "base": "http://127.0.0.1:3198",
+  "roomId": "room_0ug51275-jWa",
+  "theme": "mono",
+  "at": "2026-12-14T20:41:28.431Z",
+  "results": [
+    {
+      "id": "KB-01",
+      "text": "不约而同第 9 次，输入框在屏幕最下面：点它后键盘升起，输入框仍在屏内",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "KB-03",
+      "text": "同上，iOS 方式（页面不变矮，只是可见区域变小）：输入框仍在可见区域内",
+      "ok": true,
+      "evidence": null
+    },
+    {
+      "id": "KB-02",
+      "text": "聊天页：点输入框后键盘升起，输入框仍在屏内",
+      "ok": true,
+      "evidence": null
+    }
+  ],
+  "problems": []
+}

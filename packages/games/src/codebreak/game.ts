@@ -240,6 +240,7 @@ export const codeBreakGame = defineGame<CodeBreakState, Action, CodeBreakView, C
   },
 
   atSafePoint: (state) => state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "advance", step: state.step } : null),
   deadline: (state) => (state.phase === "clue" || state.phase === "guess" ? state.deadlineAt : null),
   onTimeout(state, ctx) {
     if (state.phase === "clue") return toGuess(state, ctx);

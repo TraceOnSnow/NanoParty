@@ -275,6 +275,9 @@ button:focus-visible {
   gap: 8px;
   flex-wrap: wrap;
 }
+.host-row:empty {
+  display: none;
+}
 
 .game {
   max-width: 640px;
@@ -5429,6 +5432,29 @@ button.meld-tile {
   flex-direction: column;
   gap: 6px;
 }
+/* Your rack and your turn's buttons, kept together. On a phone they stay at the bottom of the
+   screen while the table above grows and scrolls. */
+.meld-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (max-width: 760px) {
+  /* The dock is the bottom strip of the card: edge to edge inside its frame, nothing below it. */
+  .game:has(> .meld-dock):not(:has(> .error)) {
+    padding-bottom: 0;
+    overflow: clip;
+  }
+  .meld-dock {
+    position: sticky;
+    bottom: calc(-1 * var(--main-pad, 0px));
+    z-index: 4;
+    margin: 0 -14px; /* the card's phone padding */
+    padding: 10px 14px 14px;
+    background: var(--panel-2);
+    border-top: 1px solid var(--line);
+  }
+}
 .meld-hand {
   display: flex;
   flex-wrap: wrap;
@@ -5667,15 +5693,23 @@ button.meld-tile {
   max-width: 100%;
 }
 @media (max-width: 760px) {
-  /* The room name gives way before the host's buttons push the bar onto a second line. */
+  /* One line in a game: the game's name leads and the room's name steps aside, so nothing is
+     cut. In the lobby the room's name has the bar to itself and wraps if it is long. */
   .room-bar {
     flex-wrap: nowrap;
   }
   .room-bar > strong {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 18px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .room-bar.in-game > strong {
+    display: none;
+  }
+  .room-bar.in-game .room-game {
+    margin-left: 0;
+    min-width: 0;
   }
   /* The host's "next" button stays reachable at the bottom while the board is scrolled. */
   .game > .host-row:has(> button.primary) {
@@ -5770,6 +5804,28 @@ button.meld-tile {
 .sheet-action p {
   font-size: 13px;
   color: var(--muted);
+}
+/* A choice of a few values, the chosen one drawn as the theme's primary button. */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+.sheet .segmented button,
+.sheet .segmented button.primary {
+  min-width: 0;
+  padding: 8px 4px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.banner.auto-next {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
 }
 .room-bar .room-game {
   margin-left: 6px;

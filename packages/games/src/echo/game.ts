@@ -487,6 +487,7 @@ export const echoGame = defineGame<EchoState, Action, EchoView, Config>({
     return r.ok ? { ok: true, state, message: r.message } : r;
   },
   atSafePoint: (state) => state.phase === "pick" || state.phase === "roundOver",
+  resultsAction: (state) => (state.phase === "roundOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "roundOver" || state.phase === "finished" ? null : state.deadlineAt),
   // Picking: first candidate. Writing: start with whoever is done. A turn: show the first hidden answer.
   onTimeout(state, ctx) {

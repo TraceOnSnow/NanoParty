@@ -243,6 +243,7 @@ export const estimateGame = defineGame<EstimateState, EstimateAction, EstimateVi
   currentContentId: (state) => (state.phase === "finished" ? null : state.question.contentId),
 
   atSafePoint: (state) => state.phase === "reveal",
+  resultsAction: (state) => (state.phase === "reveal" ? { type: "next", round: state.round } : null),
   deadline: (state) => (state.phase === "answering" ? state.deadlineAt : null),
 
   onTimeout(state) {

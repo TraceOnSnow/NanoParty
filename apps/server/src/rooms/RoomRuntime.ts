@@ -89,6 +89,10 @@ export interface RuntimeDeps {
   gameNotes?: Record<string, { alias?: string; note?: string }>;
   now?: () => number;
   random?: () => number;
+  /** How long the host may be away before the room passes to the next player online (default 3 minutes). */
+  hostAwayMs?: number;
+  /** Length of one second of the auto next round countdown (tests shorten it). */
+  autoNextSecondMs?: number;
   /** Invite link lifetime (hours, 0 = never expires; default 24) and the optional direct entry origin. */
   invites?: { ttlHours?: number; directOrigin?: string };
 }
@@ -141,6 +145,7 @@ const toChatLine = (m: ChatMessageView): ChatLine => ({
   text: m.text,
 });
 const MAX_CACHED_COMMANDS = 500;
+const HOST_AWAY_MS = 3 * 60_000;
 
 export class RoomRuntime implements AgentRoomPort {
   private queue: Promise<unknown> = Promise.resolve();
@@ -158,6 +163,16 @@ export class RoomRuntime implements AgentRoomPort {
   private suggestion: { gameId: string; reason: string } | null = null;
   private aiStatus: AiStatus;
   private timer: NodeJS.Timeout | null = null;
+  /** Since when the host has had no connection (from load, if they have not connected since). */
+  private hostAwaySince: number | null = null;
+  private hostTimer: NodeJS.Timeout | null = null;
+  /** The results screen the game will leave by itself, and when. */
+  private autoNext: { key: string; screen: string; at: number } | null = null;
+  private autoNextTimer: NodeJS.Timeout | null = null;
+  /** A results screen someone asked to stay on (whatever the wait is set to afterwards). */
+  private autoHeld: string | null = null;
+  /** Whether the host's step on a given results screen ends the game (checked once per screen). */
+  private finishesAt: { key: string; finishes: boolean } | null = null;
   private readonly commandResults = new Map<string, Promise<Ack>>();
   private readonly chatLimiter = new RateLimiter(8, 10_000);
   private disposed = false;
@@ -195,6 +210,7 @@ export class RoomRuntime implements AgentRoomPort {
     private sessionId: string,
   ) {
     this.aiStatus = deps.agent.initialStatus();
+    this.hostAwaySince = this.now();
   }
 
   // ---------------------------------------------------------------- loading
@@ -375,6 +391,8 @@ export class RoomRuntime implements AgentRoomPort {
   dispose() {
     this.disposed = true;
     if (this.timer) clearTimeout(this.timer);
+    if (this.hostTimer) clearTimeout(this.hostTimer);
+    if (this.autoNextTimer) clearTimeout(this.autoNextTimer);
   }
 
   // ------------------------------------------------------------ connections
@@ -409,15 +427,66 @@ export class RoomRuntime implements AgentRoomPort {
     const connId = this.nextConnId++;
     this.connections.set(connId, { playerId, send, close });
     send(MSG.chatHistory, this.chat.slice(-CHAT_HISTORY_SENT));
+    this.watchHost();
     this.broadcast();
     return () => {
-      if (this.connections.delete(connId)) this.broadcast();
+      if (!this.connections.delete(connId)) return;
+      this.watchHost();
+      this.broadcast();
     };
   }
 
   private isConnected(playerId: PlayerId): boolean {
     for (const c of this.connections.values()) if (c.playerId === playerId) return true;
     return false;
+  }
+
+  /** The first member online after the host, in the order they joined. */
+  private nextHost(): PlayerId | null {
+    const order = [...this.members.keys()];
+    const from = order.indexOf(this.hostPlayerId);
+    for (let i = 1; i < order.length; i++) {
+      const id = order[(from + i) % order.length] as PlayerId;
+      if (id !== this.hostPlayerId && this.isConnected(id)) return id;
+    }
+    return null;
+  }
+
+  /**
+   * A host who stays away holds up every game that waits for them. After `hostAwayMs` without a
+   * connection, the room passes to the next player online; the new host can hand it back.
+   */
+  private watchHost() {
+    if (this.disposed) return;
+    if (this.isConnected(this.hostPlayerId)) {
+      this.hostAwaySince = null;
+      if (this.hostTimer) clearTimeout(this.hostTimer);
+      this.hostTimer = null;
+      return;
+    }
+    this.hostAwaySince ??= this.now();
+    if (this.hostTimer || !this.nextHost()) return;
+    const wait = this.hostAwaySince + (this.deps.hostAwayMs ?? HOST_AWAY_MS) - this.now();
+    this.hostTimer = setTimeout(
+      () => {
+        this.hostTimer = null;
+        this.exclusive(() => this.passHost()).catch((err) =>
+          console.error(`[room ${this.roomId}] host hand-over failed:`, describeError(err)),
+        );
+      },
+      Math.max(0, wait),
+    );
+    this.hostTimer.unref?.();
+  }
+
+  private async passHost() {
+    if (this.disposed || this.isConnected(this.hostPlayerId) || this.hostAwaySince === null) return;
+    if (this.now() - this.hostAwaySince < (this.deps.hostAwayMs ?? HOST_AWAY_MS)) return this.watchHost();
+    const heir = this.nextHost();
+    if (!heir) return;
+    const away = this.nameOf(this.hostPlayerId);
+    this.logEvent("room.hostAway", heir, { from: this.hostPlayerId });
+    await this.setHost(heir, `${away} 掉线了，${this.nameOf(heir)} 现在是房主。`);
   }
 
   // ------------------------------------------------------------------- chat
@@ -540,6 +609,17 @@ export class RoomRuntime implements AgentRoomPort {
         // Legacy parties have no settlement step: ending early simply closes the game.
         const settleNow = (command.mode ?? "settle") === "settle" && this.scoring === "rank-v1";
         if (settleNow) {
+          // On a game's last results screen, take the host's own closing step first, so the
+          // points the game hands out in that step are settled instead of lost.
+          const closing = seg.module.resultsAction?.(seg.state);
+          if (closing) {
+            const step = this.tryHostStep(seg, closing);
+            if (step.result.ok && step.result.finished) {
+              seg.pool = step.pool;
+              this.logEvent("game.action", playerId, { type: "closing" });
+              return this.commit(seg, step.result, step.made);
+            }
+          }
           await this.deps.db
             .update(segments)
             .set({ status: "settling", settlement: { endedReason: "ended" } })
@@ -685,6 +765,15 @@ export class RoomRuntime implements AgentRoomPort {
           await this.deps.content.recordCandidates(this.deps.db, this.sessionId, [record]);
         }
         return ack;
+      }
+      case "holdAutoNext": {
+        const seg = this.segment;
+        if (!seg || seg.id !== command.segmentId) return { ok: false, error: "这局游戏已经结束" };
+        if (!this.autoNext) return { ok: true };
+        this.autoHeld = this.autoNext.screen;
+        this.logEvent("game.holdAutoNext", playerId);
+        this.broadcast();
+        return { ok: true };
       }
       case "stopWaiting": {
         if (!isHost) return { ok: false, error: "只有房主可以不再等待" };
@@ -1000,6 +1089,69 @@ export class RoomRuntime implements AgentRoomPort {
       console.error(`[room ${this.roomId}] adaptation failed:`, describeError(err));
     });
     return { ok: true };
+  }
+
+  /** The host's step tried on a copy of the pool; take `pool` along if the result is used. */
+  private tryHostStep(seg: LiveSegment, action: unknown) {
+    const pool = [...seg.pool];
+    const made = this.makeContext({ ...seg, pool });
+    const actor = { kind: "player", playerId: this.hostPlayerId, isHost: true } as const;
+    const result = seg.module.apply(structuredClone(seg.state), action, actor, made.ctx);
+    return { result, made, pool };
+  }
+
+  /**
+   * The results screen the game may leave by itself: the room has auto next round on, nobody
+   * asked to stay, nothing else is waiting on this pause (a canvas, a score proposal, the
+   * referee), and the step does not end the game — the last screen is always the host's.
+   */
+  private autoNextKey(): string | null {
+    const seg = this.segment;
+    const seconds = this.prefs.autoNext ?? 0;
+    if (!seg || !seconds || this.disposed || seg.status !== "active") return null;
+    if (this.canvasCurrent?.status === "open" || this.canvasQueue.length > 0) return null;
+    if (this.pending.length > 0 || this.judging) return null;
+    const action = seg.module.resultsAction?.(seg.state);
+    if (!action) return null;
+    const screen = `${seg.id}:${JSON.stringify(action)}`;
+    if (screen === this.autoHeld) return null;
+    const key = `${seconds}:${screen}`;
+    if (this.finishesAt?.key !== key) {
+      const { result } = this.tryHostStep(seg, action);
+      this.finishesAt = { key, finishes: !result.ok || !!result.finished };
+    }
+    return this.finishesAt.finishes ? null : key;
+  }
+
+  /** Keeps the automatic step in line with what is on screen. Runs before every broadcast. */
+  private planAutoNext() {
+    const key = this.autoNextKey();
+    if (key === (this.autoNext?.key ?? null)) return;
+    if (this.autoNextTimer) clearTimeout(this.autoNextTimer);
+    this.autoNextTimer = null;
+    this.autoNext = null;
+    if (!key) return;
+    const ms = this.prefs.autoNext * (this.deps.autoNextSecondMs ?? 1000);
+    // The key is `<seconds>:<screen>`; a hold applies to the screen whatever the wait.
+    this.autoNext = { key, screen: key.slice(key.indexOf(":") + 1), at: this.now() + ms };
+    this.autoNextTimer = setTimeout(() => {
+      this.autoNextTimer = null;
+      this.exclusive(() => this.runAutoNext(key)).catch((err) =>
+        console.error(`[room ${this.roomId}] auto next failed:`, describeError(err)),
+      );
+    }, ms);
+    this.autoNextTimer.unref?.();
+  }
+
+  private async runAutoNext(key: string) {
+    const seg = this.segment;
+    if (!seg || this.autoNextKey() !== key) return;
+    const action = seg.module.resultsAction?.(seg.state);
+    const step = this.tryHostStep(seg, action);
+    if (!step.result.ok || step.result.finished) return;
+    seg.pool = step.pool;
+    this.logEvent("game.autoNext", null, { phase: (seg.state as { phase?: string }).phase ?? null });
+    await this.commit(seg, step.result, step.made);
   }
 
   private makeContext(seg: Pick<LiveSegment, "pool" | "offered" | "history">): Drawn {
@@ -1332,14 +1484,16 @@ export class RoomRuntime implements AgentRoomPort {
   }
 
   /** Makes another member the host. Used by the host (transfer) and by the instance admin (recovery). */
-  async setHost(playerId: PlayerId): Promise<Ack> {
+  async setHost(playerId: PlayerId, notice?: string): Promise<Ack> {
     const target = this.members.get(playerId);
     if (!target) return { ok: false, error: "该成员不在房间里" };
     if (playerId === this.hostPlayerId) return { ok: true };
     await this.deps.db.update(rooms).set({ hostPlayerId: playerId }).where(eq(rooms.id, this.roomId));
     this.hostPlayerId = playerId;
+    this.hostAwaySince = null;
+    this.watchHost();
     this.logEvent("room.host", playerId);
-    await this.appendChat({ kind: "system" }, `${target.nickname} 现在是房主。`);
+    await this.appendChat({ kind: "system" }, notice ?? `${target.nickname} 现在是房主。`);
     this.broadcast();
     return { ok: true };
   }
@@ -1611,6 +1765,7 @@ export class RoomRuntime implements AgentRoomPort {
               .sort((a, b) => b.points - a.points),
             contentId: seg.module.currentContentId?.(seg.state) ?? null,
             notice: this.segmentNotice,
+            autoNextAt: this.autoNext?.at ?? null,
           }
         : null,
       lastSegment: this.lastSegment,
@@ -1671,6 +1826,7 @@ export class RoomRuntime implements AgentRoomPort {
   }
 
   private broadcast() {
+    this.planAutoNext();
     for (const c of this.connections.values()) c.send(MSG.view, this.viewFor(c.playerId));
   }
 

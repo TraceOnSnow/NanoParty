@@ -196,6 +196,14 @@ export interface GameModule<S = unknown, A = unknown, V = unknown, C = unknown> 
    * Platform interactions only open at such points. Defaults to false.
    */
   atSafePoint?(state: S): boolean;
+  /**
+   * The host's own step that moves on from a results screen (a round's, or the game's last one);
+   * null anywhere else. The runtime takes it for the host in two cases: when the room's
+   * "auto next round" is on and the step does not finish the game, and when the host ends and
+   * settles from the room bar on the last results screen, where some games only credit the
+   * winner in that step.
+   */
+  resultsAction?(state: S): A | null;
   judge?: JudgeSupport<S>;
   /**
    * Who does not take part in the placement when the game is settled (e.g. a human puzzle host

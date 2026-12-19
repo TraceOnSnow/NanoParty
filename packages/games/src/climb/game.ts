@@ -308,6 +308,7 @@ export const climbGame = defineGame<ClimbState, Action, ClimbView, Config>({
   },
 
   atSafePoint: (state) => state.phase === "gameOver",
+  resultsAction: (state) => (state.phase === "gameOver" ? { type: "next", step: state.step } : null),
   deadline: (state) => (state.phase === "decide" || state.phase === "move" ? state.deadlineAt : null),
   // An absent player takes the first way to use the dice, then banks; with nothing to bank they roll once.
   onTimeout(state, ctx) {
