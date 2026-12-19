@@ -1,5 +1,5 @@
 import { type Ack, CHAT_MAX, type ChatMessageView, type RoomView } from "@apr/shared";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { onChatDraft } from "../chatBus.ts";
 import { Avatar } from "./Avatar.tsx";
 
@@ -58,6 +58,11 @@ export function ChatPanel({ view, chat, say }: Props) {
   }
 
   const aiOn = view.ai.enabled;
+  // The send buttons do not take focus from the field. On a phone the tab switcher is hidden while
+  // the field has focus; if pressing a button blurred it, the tabs would come back mid-tap, the
+  // chat would move up under the finger and the tap would not count. Keeping focus also leaves
+  // the keyboard up for the next message.
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
   return (
     <div className="chat">
       <div className={`ai-status ${view.ai.state}`}>
@@ -111,11 +116,14 @@ export function ChatPanel({ view, chat, say }: Props) {
           placeholder="说点什么…（Enter 发送，Shift+Enter 换行）"
         />
         <div className="chat-buttons">
-          <button type="submit">发送</button>
+          <button type="submit" onMouseDown={keepFocus}>
+            发送
+          </button>
           <button
             type="button"
             className="ask-ai"
             disabled={!aiOn}
+            onMouseDown={keepFocus}
             title={aiOn ? "发到群里，并让 AI 主持处理（Ctrl+Enter）" : "AI 主持未启用"}
             onClick={() => void send(true)}
           >
